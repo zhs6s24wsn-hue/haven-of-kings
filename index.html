@@ -2352,6 +2352,7 @@ const PANELS={
   body.push(el('div','row',btn('wide',()=>{S.snd=!S.snd;if(!S.snd)rainSound(false);save();renderSheet(true);beep(700,.08)},`Звуки: ${S.snd?'вкл':'выкл'}`),btn('wide',()=>{S.music=!S.music;S.music?musicStart():musicStop();save();renderSheet(true)},`Музыка: ${S.music?'вкл':'выкл'}`)));
   body.push(el('div','row',btn('wide',()=>{const o=['auto',...SEASONS];S.season=o[(o.indexOf(S.season)+1)%o.length];save();renderSheet(true)},`Сезон: ${S.season==='auto'?'по дате ('+SEASON_N[season()].toLowerCase()+')':SEASON_N[S.season]}`),btn('wide',()=>{S.wx=!S.wx;save();renderSheet(true)},`Погода: ${S.wx!==false?'вкл':'выкл'}`)));
   body.push(el('div','row',btn('wide',()=>{S.night=!S.night;save();renderSheet(true)},`Ночь: ${S.night?'по часам':'выкл'}`),btn('wide',()=>{const m=PERF.mode==='auto'?'high':PERF.mode==='high'?'low':'auto';PERF.mode=m;setPerf(m==='low'?2:0,m);renderSheet(true)},`Графика: ${PERF.mode==='auto'?'авто':PERF.mode==='high'?'высокая':'лёгкая'}`)));
+  body.push(btn('wide',()=>{location.href='telegram.html'},'Запуск в Telegram'));
   body.push(el('div','row',btn('wide',showHelp,'Как играть'),btn('wide',()=>{closeSheet();flyTo(23.5*T,23*T)},'К замку')));
   body.push(btn('warn',confirmReset,'Начать заново'),note(cloud?'Прогресс сохраняется на телефоне и в облаке Telegram.':'Прогресс сохраняется на этом устройстве.'));
   return {title:'Королевство',body};
