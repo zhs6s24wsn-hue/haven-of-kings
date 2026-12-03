@@ -21,7 +21,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 button:disabled{cursor:default}
 img.ic,canvas.th,img.th{image-rendering:pixelated;flex:none}
 #app{position:fixed;inset:0;max-width:none;margin:0;overflow:hidden;touch-action:none;background:#1b3560}
-#view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated;cursor:grab}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;image-rendering:pixelated;cursor:grab}
 #marks{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
 #marks div{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;font-weight:700;font-size:13px;line-height:1.1;color:#fff;text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),1px 1px 0 var(--ink),-1px 1px 0 var(--ink),1px -1px 0 var(--ink),-1px -1px 0 var(--ink);will-change:transform}
 #marks div b{display:block;font-size:13px}
@@ -167,7 +167,7 @@ h3{font-size:15px;margin-top:3px}
 #crow button{border-radius:6px}
 #shead{background:linear-gradient(var(--wood-lt) 0 3px,var(--wood) 3px 100%);box-shadow:inset 0 -4px 0 var(--wood-dk)}
 #stitle{font-size:19px;text-shadow:0 2px 0 var(--ink)}
-#sclose{background:var(--paper-2);border:2px solid var(--ink);border-radius:50%;box-shadow:inset 0 -3px 0 var(--wood-lt)}
+#sclose{background:var(--paper-2);border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 2px var(--paper-lt),inset 0 -3px 0 var(--wood-lt),0 2px 0 rgba(0,0,0,.25)}
 #tabs button{border-radius:8px 8px 3px 3px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
 #tabs button[aria-selected=true]{background:var(--wood);box-shadow:inset 0 -4px 0 var(--gold)}
 .card{border-radius:12px;box-shadow:inset 0 0 0 2px #fffaf0,0 3px 0 var(--paper-2)}
@@ -826,17 +826,17 @@ const LANDS=[
 const ADVISOR='Советник Тихон';
 /* дальние земли: пока закрыты, подписаны «Скоро» и прикрыты тенью; туда надо будет плыть на ладье */
 const SOON=[
-  {n:'Дальние земли',x:384,y:-118},
-  {n:'Туманный остров',x:-128,y:384},
-  {n:'Острова дракона',x:384,y:886},
-  {n:'Закатный мыс',x:896,y:384},
+  {n:'Дальние земли',x:384,y:-120},
+  {n:'Туманный остров',x:-120,y:384},
+  {n:'Острова дракона',x:384,y:900},
+  {n:'Закатный мыс',x:890,y:384},
 ];
 const soonCache={};
 function soonSprite(i){if(soonCache[i])return soonCache[i];
-  const s=SOON[i],w=200,h=124,p=new Pix(w,h);
+  const s=SOON[i],w=104,h=64,p=new Pix(w,h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const dx=(x-w/2)/(w*.44),dy=(y-h*.6)/(h*.36),d=Math.sqrt(dx*dx+dy*dy)+(noise(x/11,y/11,i+7)-.5)*.3;
-    if(d<1){const l=Math.max(0,Math.min(4,(1-d)*7+(noise(x/8,y/8,i+9)-.5)*2)),c=['#2a394c','#33465b','#3d5468','#4a6378','#5a7488'][l|0];p.px(x,y,c)}
+    if(d<1){const l=Math.max(0,Math.min(4,(1-d)*7+(noise(x/8,y/8,i+9)-.5)*2)),c=['#173256','#1c3d68','#23496f','#2c5680','#3a6a93'][l|0];p.px(x,y,c)}
   }
   return soonCache[i]=p.canvas();
 }
@@ -1416,6 +1416,9 @@ function hammerSound(){if(!S.snd||!AC||AC.state!=='running')return;const t=AC.cu
 /* ---------- времена года, погода, падающие частицы ---------- */
 const SEASONS=['spring','summer','autumn','winter'],SEASON_N={spring:'Весна',summer:'Лето',autumn:'Осень',winter:'Зима'};
 function season(){if(S.season&&S.season!=='auto')return S.season;const m=new Date().getMonth();return m===11||m<2?'winter':m<5?'spring':m<8?'summer':'autumn'}
+/* сезон по дате: вызывается на каждом дереве в каждом кадре, поэтому держим ответ минуту */
+const seasonCache={k:'',v:'spring'};
+function seasonNow(){const k=String(S.season)+Math.floor(Date.now()/60000);if(seasonCache.k!==k){seasonCache.k=k;seasonCache.v=season()}return seasonCache.v}
 /* погода меняется раз в два часа: определяется датой, поэтому одинакова при каждом заходе */
 function weather(){
   if(S.wx===false)return 0;const d=new Date(),k=d.getFullYear()*400+d.getMonth()*31+d.getDate()+(d.getHours()>>1)*7;
@@ -1435,11 +1438,12 @@ function recolor(src,sea,strength=1,flat=false){
   }
   g.putImageData(im,0,0);return c;
 }
-const sCache=new Map(),sIds=new WeakMap();let sN=0;
+const sCache=new WeakMap();
 function seasonal(src){
-  const sea=season();if(sea==='summer')return src;
-  if(!sIds.has(src))sIds.set(src,++sN);const key=sIds.get(src)+sea;let c=sCache.get(key);
-  if(!c){c=recolor(src,sea,.9);sCache.set(key,c)}return c;
+  const sea=seasonNow();if(sea==='summer')return src;
+  let e=sCache.get(src);
+  if(!e||e.sea!==sea){e={sea,c:recolor(src,sea,.9)};sCache.set(src,e)}
+  return e.c;
 }
 let groundSeason='',groundCanvas=null;
 function groundBase(){
@@ -1450,18 +1454,21 @@ function groundBase(){
 function drawWeather(ox,oy,W,H,sec,dt){
   const sea=season(),rain=weather();
   const tint=rain?'rgba(40,60,110,.2)':sea==='winter'?'rgba(190,215,255,.1)':sea==='autumn'?'rgba(255,150,50,.07)':sea==='summer'?'rgba(255,235,130,.05)':'rgba(255,220,240,.04)';
-  bg.fillStyle=tint;bg.fillRect(ox,oy,W,H);
+  /* частицы и оттенок — в координатах буфера, а не мира: иначе они уезжают в левый верх экрана */
+  bg.save();bg.setTransform(1,0,0,1,0,0);
+  bg.fillStyle=tint;bg.fillRect(0,0,W,H);
   const lite=PERF.level>=2,n=lite?0:rain?Math.min(150,W*H/700|0):sea==='winter'?Math.min(90,W*H/1100|0):sea==='autumn'?24:sea==='spring'?18:0;
   for(let i=0;i<n;i++){
     const sp=rain?170+hash(i,1,5)*60:sea==='winter'?14+hash(i,1,5)*14:18+hash(i,1,5)*12,
       x=((hash(i,2,5)*W+(rain?-sec*30:Math.sin(sec*.7+i)*8)-i*0)%W+W)%W,y=((hash(i,3,5)*H+sec*sp)%H+H)%H;
-    const X=ox+x|0,Y=oy+y|0;
+    const X=x|0,Y=y|0;
     if(rain){bg.fillStyle='#c6dcff';bg.fillRect(X,Y,1,3);bg.fillStyle='#8fb4e8';bg.fillRect(X,Y+3,1,1)}
     else if(sea==='winter'){bg.fillStyle='#fff';bg.fillRect(X,Y,i%3?1:2,i%3?1:2)}
     else if(sea==='autumn'){bg.fillStyle=['#e8782c','#f4b43c','#b84a24','#d8962e'][i&3];bg.fillRect(X,Y,2,1);bg.fillRect(X+(Math.sin(sec*3+i)>0?1:0),Y+1,1,1)}
     else{bg.fillStyle=i&1?'#ffc6d8':'#fff0f4';bg.fillRect(X,Y,2,1);bg.fillRect(X+1,Y+1,1,1)}
   }
   rainSound(!!rain);
+  bg.restore();
 }
 
 /* ---------- остров: берег, река, уступы, дороги, дикая природа ---------- */
@@ -1561,8 +1568,9 @@ function paintGround(){
               const depth=-w+(noise(px/14,py/9,3)-.5)*7+(dh-.5)*2.5,shade=seaTop&&dLand<=CLIFF+6;
               col=Wt[shade?1:depth<3?4:depth<9?3:depth<24?2:1];
               if(!shade&&noise(px/26,py/7,31)>.72&&depth>7)col=Wt[depth<24?3:2];
-              /* открытое море: ровный градиент без ряби, чтобы не рябило в глазах */
               if(!shade&&depth>12&&hash(px>>1,py>>2,47)>.94)col=Wt[depth<30?4:3];
+              /* у самого края мира — глубокий цвет, чтобы стык с открытым морем был незаметен */
+              if(px<9||py<9||px>=WS-9||py>=WS-9)col=Wt[1];
               const edge=shade?dLand-CLIFF-1:-w;
               for(let f=0;f<4;f++){
                 if(edge<1.4+Math.sin(f*Math.PI/2+noise(px/9,py/9,8)*6)*1.2)frames[f].px(px,py,Wt[6]);
@@ -1639,10 +1647,11 @@ function paintGround(){
           const X0=ox,Y0=oy+fy;
           for(let x=0;x<S_;x++){const i=Y0*WS+X0+x;if(!solid[i])continue;const X=X0+x;
             /* плотность тумана: клубы, гуще к центру закрытой земли */
-            const e=Math.min(x,fy,S_-1-x,S_-1-fy)/(S_/2),n=noise(X/16,Y0/11,81)*.55+noise(X/6,Y0/5,82)*.3+noise(X/2.5,Y0/2.5,83)*.15;
+            const ed=Math.min(x,fy,S_-1-x,S_-1-fy),e=ed/(S_/2),n=noise(X/16,Y0/11,81)*.55+noise(X/6,Y0/5,82)*.3+noise(X/2.5,Y0/2.5,83)*.15;
             /* край тумана рваный, как клочья, а не ровная линия */
             const jag=(noise(X/4,Y0/4,84)-.5)*.5,e2=Math.max(0,e+jag);
-            const dens=.3+n*.5+e2*.24,lv=dens+(dith(X,Y0)-.5)*.3;
+            /* у края закрытого надела туман сходит на нет: нет ни прямоугольников, ни швов по сетке */
+            const dens=.3+n*.5+e2*.24,lv=(dens+(dith(X,Y0)-.5)*.3)*Math.min(1,ed/44);
             if(lv>.88)fr.px(x,fy,'#f3f8ff');else if(lv>.66)fr.px(x,fy,'#dbe7f6cc');else if(lv>.46)fr.px(x,fy,'#c4d5ea99');else if(lv>.3)fr.px(x,fy,'#b3c8e266');}
           fy++;
         }
@@ -1703,7 +1712,8 @@ function fenceSprite(mask){
     if(mask&8){p.rect(7,B0+10,2,6,W[3]);p.rect(7,B0+10,1,6,W[5]);post(6,B0+8);p.rect(6,B0+14,4,2,W[2])}
     post(6,B0)}))
 }
-const fenceMask=(x,y,skip)=>{const f=(a,b)=>S.deco.some(d=>d[0]==='fence'&&d[1]===a&&d[2]===b&&d!==skip);let m=(f(x-1,y)?1:0)|(f(x+1,y)?2:0)|(f(x,y-1)?4:0)|(f(x,y+1)?8:0);return m||3};
+let fenceMap=new Map();
+const fenceMask=(x,y,skip)=>{const f=(a,b)=>{const d=fenceMap.get(a+','+b);return !!d&&d!==skip};let m=(f(x-1,y)?1:0)|(f(x+1,y)?2:0)|(f(x,y-1)?4:0)|(f(x,y+1)?8:0);return m||3};
 /* украшения: картинка стоит нижним краем на своей клетке */
 const decoCache={};
 function decoSprite(k,v=0){
@@ -1762,33 +1772,29 @@ const ZOOMS=[.5,1,1.35,1.7,2,2.5,3,3.6];
 function resizeView(){
   const r=view.getBoundingClientRect();if(!r.width)return;
   DPR=Math.min(PERF.dpr[PERF.level],window.devicePixelRatio||1);VW=r.width;VH=r.height;SW=VW*DPR;SH=VH*DPR;
-  MINZ=Math.min(VW,VH)/WS*.92;/* на самом дальнем видно всё королевство и море вокруг */
-  applyZoom();
+  MINZ=Math.max(VW,VH)/(WS*1.3);/* на самом дальнем видно королевство и широкое море вокруг, стык не виден */
+  view.width=Math.round(VW*DPR);view.height=Math.round(VH*DPR);applyZoom();
 }
-let BW=8,BH=8,zoomT=0,KX=1,KY=1,MINZ=.8;const MAXS=7;
+let BW=8,BH=8,zoomT=0,MINZ=.8;const MAXS=7;
 function applyZoom(){
   SC=Math.max(MINZ*DPR,Math.min(MAXS,cam.z*DPR));cam.z=SC/DPR;
-  const vw=SW/SC,vh=SH/SC;
-  /* рисуем не больше бюджета пикселей: далеко — крупнее пиксель, близко — точка в точку */
-  const k=Math.max(1,Math.sqrt(vw*vh/PERF.px[PERF.level]));
-  KX=KY=k;
-  BW=Math.max(4,Math.ceil(vw/k));BH=Math.max(4,Math.ceil(vh/k));
-  const w=Math.ceil(vw)+4,h=Math.ceil(vh)+4;if(buf.width<w)buf.width=w;if(buf.height<h)buf.height=h;
-  /* канвас ровно по буферу: увеличение делает CSS, а не каждая перерисовка */
-  if(view.width!==BW||view.height!==BH){view.width=BW;view.height=BH;}
+  BW=Math.ceil(view.width/SC)+2;BH=Math.ceil(view.height/SC)+2;
+  const w=Math.ceil(view.width/(MINZ*DPR))+4,h=Math.ceil(view.height/(MINZ*DPR))+4;
+  if(buf.width<w)buf.width=w;if(buf.height<h)buf.height=h;
 }
 /* плавный зум вокруг точки (ax, ay) на экране; точка под пальцами остаётся на месте */
 function setZoom(z,ax,ay,user=true){
   if(user)zoomT=performance.now();
   const hasA=ax!=null,before=hasA?toWorld(ax,ay):null;
-  cam.z=z;applyZoom();
+  cam.z=Math.max(MINZ,Math.min(MAXS/DPR,z));applyZoom();
   if(hasA){const after=toWorld(ax,ay);cam.x+=before[0]-after[0];cam.y+=before[1]-after[1]}
   clampCam();
 }
+/* камеру можно вести по всему морю в любую сторону, поэтому карта ездит и вверх-вниз, и вправо-влево */
 function clampCam(){
-  const hw=SW/SC/2,hh=SH/SC/2,m=WS*.25;/* по краям можно отъехать в открытое море, поэтому карта ездит и вверх-вниз */
-  cam.x=Math.max(hw-m,Math.min(WS-hw+m,cam.x));
-  cam.y=Math.max(hh-m,Math.min(WS-hh+m,cam.y));
+  const vw=view.width/SC,vh=view.height/SC,mx=Math.max(WS*.35,vw*.6),my=Math.max(WS*.35,vh*.6);
+  cam.x=Math.max(-mx,Math.min(WS+mx,cam.x));
+  cam.y=Math.max(-my,Math.min(WS+my,cam.y));
 }
 function flyTo(x,y){cam.tx=x;cam.ty=y;cam.vx=cam.vy=0}
 function zoomBtn(k){setZoom(Math.max(MINZ,Math.min(MAXS/DPR,cam.z*k)),VW/2,VH/2)}
@@ -1924,30 +1930,23 @@ function frame(t){
   else if(cam.tx!=null){const k=Math.min(1,dt*7);cam.x+=(cam.tx-cam.x)*k;cam.y+=(cam.ty-cam.y)*k;if(Math.hypot(cam.tx-cam.x,cam.ty-cam.y)<1)cam.tx=null;clampCam()}
   else if(!pointers.size&&(Math.abs(cam.vx)>2||Math.abs(cam.vy)>2)){cam.x+=cam.vx*dt;cam.y+=cam.vy*dt;cam.vx*=Math.pow(.02,dt);cam.vy*=Math.pow(.02,dt);clampCam()}
   const left=camLeft(),topY=camTop(),ox=Math.floor(left),oy=Math.floor(topY),W=BW,H=BH,nowT=now(),sec=t/1000,light=daylight();
-  const ww=W*KX,hh=H*KY; /* сколько мира попадает в буфер */
+  /* заборы ищут соседей по карте, а не перебирают все украшения на каждый кадр */
+  fenceMap=new Map();for(const d of S.deco)if(d[0]==='fence')fenceMap.set(d[1]+','+d[2],d);
   bg.setTransform(1,0,0,1,0,0);bg.imageSmoothingEnabled=false;
-  /* открытое море за краем острова: мягкий градиент и редкая зыбь, а не плоская синева */
-  const wg=bg.createLinearGradient(0,0,0,H);wg.addColorStop(0,'#1b3560');wg.addColorStop(.5,'#1a345e');wg.addColorStop(1,'#1b3560');
-  bg.fillStyle=wg;bg.fillRect(0,0,W,H);
-  /* большое море: те же редкие гребни, что и у нарисованной воды, чтобы не было видно края карты */
-  bg.fillStyle='#2a4a74';
-  {const st=8;
-    for(let y=0;y<H;y+=st)for(let x=0;x<W;x+=st){
-      const wx=Math.round(ox+x*KX),wy=Math.round(oy+y*KY);
-      if(hash(wx>>1,wy>>2,47)>.94)bg.fillRect(x,y,1,1);
-    }}
-  bg.translate(-ox,-oy);bg.scale(1/KX,1/KY);
-  {const sx=Math.max(0,ox),sy=Math.max(0,oy),sw=Math.min(WS,ox+ww)-sx,sh=Math.min(WS,oy+hh)-sy;
+  /* открытое море за краем карты того же цвета, что глубокая вода на карте: шва не видно */
+  bg.fillStyle='#224b79';bg.fillRect(0,0,W,H);
+  bg.translate(-ox,-oy);
+  {const sx=Math.max(0,ox),sy=Math.max(0,oy),sw=Math.min(WS,ox+W)-sx,sh=Math.min(WS,oy+H)-sy;
    if(sw>0&&sh>0)bg.drawImage(groundBase(),sx,sy,sw,sh,sx,sy,sw,sh)}
-  const vis=(x,y,w,h)=>x<ox+ww&&x+w>ox&&y<oy+hh&&y+h>oy;
-  const X0=Math.max(0,(ox/T|0)-3),X1=Math.min(N-1,((ox+ww)/T|0)+3),Y0=Math.max(0,(oy/T|0)-1),Y1=Math.min(N-1,((oy+hh)/T|0)+4);
+  const vis=(x,y,w,h)=>x<ox+W&&x+w>ox&&y<oy+H&&y+h>oy;
+  const X0=Math.max(0,(ox/T|0)-3),X1=Math.min(N-1,((ox+W)/T|0)+3),Y0=Math.max(0,(oy/T|0)-1),Y1=Math.min(N-1,((oy+H)/T|0)+4);
   const list=[],lights=[];
   const shadow=(x,y,w)=>bg.drawImage(SHADOW,Math.round(x-w/2),Math.round(y-w*.19),Math.round(w),Math.round(w*.38));
   /* плоское: мостовые */
   for(const d of S.deco)if(d[0]==='road'&&d!==(placing&&placing.deco))bg.drawImage(decoSprite('road',(d[1]*7+d[2]*3)%3),d[1]*T,d[2]*T);
   /* дикая природа */
   for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const k=wildAt(x,y);if(!k)continue;
-    if(KX>1.4&&hash(x,y,104)>1/KX)continue;const i=y*N+x,s=wildSprite(k,i);
+    if(cam.z<1.4&&hash(x,y,104)>.96)continue;const i=y*N+x,s=wildSprite(k,i);
     const jx=(hash(x,y,7)*5|0)-2,jy=(hash(x,y,8)*4|0)-2,px=x*T+8-(s.width>>1)+jx,py=(y+1)*T-s.height+1+jy;
     shadow(x*T+11+jx,(y+1)*T-2+jy,s.width*.9);
     const sway=(k==='oak'||k==='pine'||k==='birch')&&Math.sin(sec*1.6+x*.9+y*.5)>.55?1:0,sel=selected&&selected.wild===i;
@@ -2007,16 +2006,17 @@ function frame(t){
   for(const p of puffs){if(p.age<0)continue;if(p.heart){p.x+=(p.vx+Math.sin(p.age*7)*8)*dt;p.y+=p.vy*dt;bg.globalAlpha=Math.min(1,(p.life-p.age)*2);bg.drawImage(HEART,Math.round(p.x-3),Math.round(p.y-3));continue}p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;const k=p.age/p.life;bg.globalAlpha=(1-k)*(p.grow?.7:1);bg.fillStyle=p.col;const s=p.grow?Math.round(2+k*4):p.s,x=Math.round(p.x-s/2),y=Math.round(p.y-s/2);bg.fillRect(x+1,y,s-1>0?s-1:1,s);if(s>2)bg.fillRect(x,y+1,s+1,s-2)}
   bg.globalAlpha=1;
   drawFog(ox,oy,W,H,sec,vis);
-  /* дальние земли в открытом море: тёмные силуэты под туманом, пока закрыты */
-  for(let i=0;i<SOON.length;i++){const s=SOON[i],im=soonSprite(i),x=s.x-im.width/2,y=s.y-im.height/2;
-    if(vis(x-8,y-8,im.width+16,im.height+16)){bg.globalAlpha=.92;bg.drawImage(im,x,y);bg.globalAlpha=1;}}
   drawWeather(ox,oy,W,H,sec,dt);
   /* время суток */
-  if(light.warm>.02){bg.globalCompositeOperation='soft-light';bg.globalAlpha=light.warm*.65;bg.fillStyle='#ff8a2a';bg.fillRect(ox,oy,W,H);bg.globalAlpha=1;bg.globalCompositeOperation='source-over'}
-  if(light.dark>.02){const k=light.dark,mix=(a,b)=>Math.round(a+(b-a)*k);bg.globalCompositeOperation='multiply';bg.fillStyle=`rgb(${mix(255,96)},${mix(255,112)},${mix(255,186)})`;bg.fillRect(ox,oy,W,H);
+  /* оттенки на весь кадр рисуем в координатах буфера: иначе заливка закрашивает только часть экрана */
+  if(light.warm>.02){bg.save();bg.setTransform(1,0,0,1,0,0);bg.globalCompositeOperation='soft-light';bg.globalAlpha=light.warm*.65;bg.fillStyle='#ff8a2a';bg.fillRect(0,0,W,H);bg.restore()}
+  if(light.dark>.02){const k=light.dark,mix=(a,b)=>Math.round(a+(b-a)*k);bg.save();bg.setTransform(1,0,0,1,0,0);bg.globalCompositeOperation='multiply';bg.fillStyle=`rgb(${mix(255,96)},${mix(255,112)},${mix(255,186)})`;bg.fillRect(0,0,W,H);bg.restore();
     bg.globalCompositeOperation='lighter';bg.globalAlpha=Math.min(.8,k*.9);for(const[x,y,r]of lights){const R=28*r;if(vis(x-R,y-R,R*2,R*2))bg.drawImage(GLOW,x-R,y-R+3,R*2,R*2)}
     if(k>.5)for(let i=0;i<26;i++){const x=hash(i,9,2)*WS+Math.sin(sec*.5+i)*18,y=hash(i,10,2)*WS+Math.cos(sec*.4+i*3)*14;if(Math.sin(sec*2+i*5)>.2&&vis(x,y,2,2)){bg.fillStyle='#e8ff7a';bg.fillRect(x|0,y|0,1,1)}}
     bg.globalAlpha=1;bg.globalCompositeOperation='source-over'}
+  /* дальние земли в открытом море: силуэты с тенью, пока закрыты; рисуем после ночи, чтобы не гасла */
+  for(let i=0;i<SOON.length;i++){const s=SOON[i],im=soonSprite(i),x=s.x-im.width/2,y=s.y-im.height/2;
+    if(vis(x-8,y-8,im.width+16,im.height+16)){bg.globalAlpha=.85;bg.drawImage(im,x,y);bg.globalAlpha=1;}}
   /* птицы выше всего */
   if(PERF.level<1&&light.dark<.6)for(const b of birds){b.x+=b.v*dt;if(b.x>WS+40){b.x=-40;b.y=60+Math.random()*560}const y=b.y+Math.sin(sec+b.p)*8,f=BIRD[(sec*5+b.p|0)%2];if(vis(b.x,y,9,40)){bg.globalAlpha=.18;bg.drawImage(SHADOW,b.x-1|0,y+34|0,10,4);bg.globalAlpha=1;bg.drawImage(f,b.x|0,y|0)}}
   /* значки над зданиями */
@@ -2031,24 +2031,24 @@ function frame(t){
   if(placing)drawPlacing(sec);
   else if(S.quest<8&&$('modal').hidden&&!sheet){const g=questGo(),tb=g.b;
     if(tb&&tb._r&&!quest().done){const x=tb._r[0]+(tb._r[2]>>1),y=tb._r[1]-4+Math.round(Math.sin(sec*5)*2);bg.fillStyle=INK;bg.fillRect(x-7,y-12,15,8);bg.fillRect(x-4,y-5,9,5);bg.fillRect(x-1,y-1,3,3);bg.fillStyle='#ffd04a';bg.fillRect(x-6,y-11,13,6);bg.fillRect(x-3,y-5,7,4);bg.fillRect(x,y-1,1,2)}}
-  /* канвас равен буферу: увеличение делает CSS, за кадр — одна копия без масштаба */
+  /* буфер растягиваем на холст экрана один раз за кадр, без сглаживания */
   vg.imageSmoothingEnabled=false;
-  vg.drawImage(buf,0,0,W,H,0,0,W,H);
-  const UP=KX*SC/DPR; /* пикселей CSS на пиксель буфера */
-  const fs=Math.max(6,Math.round(Math.max(12,cam.z*6.2)/UP));
+  const fx=Math.round((left-ox)*SC),fy=Math.round((topY-oy)*SC);
+  vg.drawImage(buf,0,0,W,H,-fx,-fy,W*SC,H*SC);
+  const fs=Math.round(Math.max(12,cam.z*6.2)*DPR);
   if(labelFS!==fs){labelFS=fs;vg.font=`700 ${fs}px 'Rubik','Segoe UI',system-ui,sans-serif`;}
   vg.textAlign='center';vg.textBaseline='middle';
-  const label=(x,y,s,col='#fff')=>{const[a,b]=toScreen(x,y),X=a/UP,Y=b/UP;vg.lineWidth=Math.max(2,fs*.24);vg.lineJoin='round';vg.strokeStyle=INK;vg.strokeText(s,X,Y);vg.fillStyle=col;vg.fillText(s,X,Y)};
+  const label=(x,y,s,col='#fff')=>{const[a,b]=toScreen(x,y);vg.lineWidth=Math.max(3,fs*.24);vg.lineJoin='round';vg.strokeStyle=INK;vg.strokeText(s,a*DPR,b*DPR);vg.fillStyle=col;vg.fillText(s,a*DPR,b*DPR)};
   for(const[x,y,s]of texts)label(x,y-4,s);
   /* названия земель — отдельным слоем DOM: текст не рисуется в canvas каждый кадр */
-  const marksOn=!placing&&cam.z>=.95;/* издалека подписи сливаются в строку — показываем ближе */
+  const marksOn=!placing;/* подписи «Скоро» видны всегда; названия земель — когда карта приближена */
   for(let r=0;r<marks.length;r++){
     const m=marks[r];if(!m)continue;
     const soon=r>=9,s=soon?SOON[r-9]:null;
-    if(!marksOn||(!soon&&S.lands.includes(r))){if(m.e.style.display!=='none')m.e.style.display='none';continue}
+    if(!marksOn||(!soon&&(cam.z<.95||S.lands.includes(r)))){if(m.e.style.display!=='none')m.e.style.display='none';continue}
     const[ax,ay]=toScreen(soon?s.x:(r%3*16+8)*T,soon?s.y:((r/3|0)*16+8)*T);
-    if(ax<-120||ay<-60||ax>VW+120||ay>VH+60||ay<150||ay>VH-170){if(m.e.style.display!=='none')m.e.style.display='none';continue}
-    const hint=soon?'Скоро · нужна ладья':(cam.z>=1.2?(CL()>=LANDS[r].from?'нажмите, чтобы открыть':`с замка ${LANDS[r].from} уровня`):(CL()>=LANDS[r].from?'открыть':`замок ${LANDS[r].from}`));
+    if(ax<80||ay<118||ax>VW-80||ay>VH-150){if(m.e.style.display!=='none')m.e.style.display='none';continue}
+    const hint=soon?'Скоро':(cam.z>=1.2?(CL()>=LANDS[r].from?'нажмите, чтобы открыть':`с замка ${LANDS[r].from} уровня`):(CL()>=LANDS[r].from?'открыть':`замок ${LANDS[r].from}`));
     const key=(soon?s.n:LANDS[r].n)+'|'+hint;
     if(m.key!==key){m.key=key;m.b.textContent=soon?s.n:LANDS[r].n;m.s.textContent=hint;}
     if(m.e.style.display==='none')m.e.style.display='';
@@ -2056,7 +2056,7 @@ function frame(t){
     if(m.x!==x||m.y!==y){m.x=x;m.y=y;m.e.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;}
   }
   pops=pops.filter(p=>(p.t+=dt)<1.4);
-  for(const p of pops){vg.globalAlpha=Math.min(1,(1.4-p.t)*2.5);p.items.forEach(([res,n],i)=>{const y=p.y-p.t*22-i*14,[a,b]=toScreen(p.x,y),s=14/UP;vg.drawImage(ICON[res],Math.round(a/UP-s/2),Math.round(b/UP-s/2),s,s);vg.textAlign='left';label(p.x+2,y,n,'#fff6c8');vg.textAlign='center'});vg.globalAlpha=1}
+  for(const p of pops){vg.globalAlpha=Math.min(1,(1.4-p.t)*2.5);p.items.forEach(([res,n],i)=>{const y=p.y-p.t*22-i*14,[a,b]=toScreen(p.x,y),s=SC;vg.drawImage(ICON[res],Math.round(a*DPR-7*s),Math.round(b*DPR-3.5*s),7*s,7*s);vg.textAlign='left';label(p.x+2,y,n,'#fff6c8');vg.textAlign='center'});vg.globalAlpha=1}
 }
 function outlineBox(x,y,w,h,sec){const o=Math.sin(sec*6)>0?1:2;bg.fillStyle='#fff6c8';const L=5;
   for(const[cx,cy,dx,dy]of[[x-o,y-o,1,1],[x+w+o-1,y-o,-1,1],[x-o,y+h+o-1,1,-1],[x+w+o-1,y+h+o-1,-1,-1]]){bg.fillRect(Math.min(cx,cx+dx*(L-1)),cy,L,1);bg.fillRect(cx,Math.min(cy,cy+dy*(L-1)),1,L)}}
@@ -2065,7 +2065,7 @@ function drawFog(ox,oy,W,H,sec,vis){
   for(let r=0;r<9;r++){if(S.lands.includes(r))continue;const x=r%3*16*T,y=(r/3|0)*16*T,s=16*T;if(!vis(x,y,s,s)||!ground.fog[r])continue;
     const fx=Math.max(x,ox),fy=Math.max(y,oy),fx1=Math.min(x+s,ox+W),fy1=Math.min(y+s,oy+H);
     if(fx1>fx&&fy1>fy)bg.drawImage(ground.fog[r],fx-x,fy-y,fx1-fx,fy1-fy,fx,fy,fx1-fx,fy1-fy);
-    for(let i=0;i<2;i++){const span_=s-60,cx=x+((hash(r,i,70)*span_+sec*(3+i%3))%span_),cy=y+30+i*(s-110)+Math.sin(sec*.4+i)*3;bg.globalAlpha=.3;bg.drawImage(CLOUD,Math.round(cx),Math.round(cy),84,46);bg.globalAlpha=1}
+    for(let i=0;i<2;i++){const span_=s-100,cx=x+2+((hash(r,i,70)*span_+sec*(3+i%3))%span_),cy=y+30+i*(s-110)+Math.sin(sec*.4+i)*3;bg.globalAlpha=.3;bg.drawImage(CLOUD,Math.round(cx),Math.round(cy),84,46);bg.globalAlpha=1}
     const lx=x+s/2-8,ly=y+s/2-30+Math.round(Math.sin(sec*2+r)*1.5);bg.drawImage(ICON.lock,lx,ly,16,16);
   }
 }
@@ -2253,7 +2253,7 @@ function doCollect(a,quiet){
   if(full&&!quiet)toast('Склад полон. Постройте или улучшите склад');
   updateHud();return full;
 }
-function collectAll(){let full=false,any=false;for(const a of S.b)if(collectable(a)){any=true;full=doCollect(a,true)||full}beep(880,.06);beep(1180,.1,'square',.07);buzz('medium');if(!any)toast('Собирать нечего: склад полон или ещё не накопилось');else if(full)toast('Склад полон: часть добра осталась в зданиях')}
+function collectAll(){let full=false,any=false;for(const a of S.b)if(collectable(a)){any=true;full=doCollect(a,true)||full}beep(880,.06);beep(1180,.1,'square',.07);buzz('medium');updateHud();if(!any)toast('Собирать нечего: склад полон или ещё не накопилось');else if(full)toast('Склад полон: часть добра осталась в зданиях');return full;}
 function hearts(a){const[w,h]=size(a);for(let i=0;i<9;i++)puffs.push({x:a.x*T+8+Math.random()*(w*T-16),y:a.y*T+h*T*.55+Math.random()*12,vx:Math.random()*6-3,vy:-14-Math.random()*10,g:0,life:1.4+Math.random(),age:-Math.random()*.4,heart:true});beep(900,.08,'sine');beep(1200,.12,'sine',.1);buzz()}
 function celebrate(a){const[w,h]=size(a),x=(a.x+w/2)*T,y=(a.y+h/2)*T;for(const c of['#ffe07a','#ff8a6a','#8ad8ff','#b8f07a'])burst(x,y-12,c,9);jingle();buzz('medium')}
 function afterChange(){syncWalkers();updateHud();renderSheet(true)}
@@ -2305,7 +2305,7 @@ function renderSheet(force){
   const v=PANELS[sheet.name](sheet.arg,sheet.tab);if(!v)return closeSheet();
   const tabs=el('div','');(v.tabs||[]).forEach((t,i)=>{const b=el('button','',t);b.setAttribute('aria-selected',i===sheet.tab);b.onclick=()=>{beep(500,.04);sheet.tab=i;renderSheet(true);$('sbody').scrollTop=0};tabs.append(b)});
   const body=el('div','',...v.body.filter(Boolean));
-  const sig=v.title+tabs.innerHTML+body.innerHTML.replace(/src="[^"]*"/g,'')+[...body.querySelectorAll('button')].map(b=>+b.disabled).join('');
+  const sig=v.title+tabs.textContent+body.textContent+[...body.querySelectorAll('button')].map(b=>+b.disabled).join('');
   if(!force&&sig===sheetSig)return;sheetSig=sig;
   const top=$('sbody').scrollTop;$('stitle').textContent=v.title;$('tabs').hidden=!v.tabs;$('tabs').replaceChildren(...tabs.childNodes);$('sbody').replaceChildren(...body.childNodes);$('sbody').scrollTop=top;
 }
@@ -2681,6 +2681,8 @@ $('sclose').textContent='';$('sclose').append(icon('close',16));$('sclose').oncl
 $('sheet').addEventListener('pointerdown',()=>sheetHeld=true);
 for(const e of['pointerup','pointercancel'])addEventListener(e,()=>setTimeout(()=>sheetHeld=false,60));
 $('pyes').onclick=confirmPlacing;$('pno').onclick=()=>{beep(400,.04);stopPlacing()};
+/* iOS Safari при быстрых нажатиях на кнопки зумит саму страницу: жесты масштаба отключаем, игра сама умеет зумить */
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 if(window.ResizeObserver)new ResizeObserver(resizeView).observe($('app'));else addEventListener('resize',resizeView);
 if(TG){try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes();TG.setHeaderColor&&TG.setHeaderColor('#24324f');TG.setBackgroundColor&&TG.setBackgroundColor('#24324f');TG.BackButton&&TG.BackButton.onClick&&TG.BackButton.hide()}catch(e){}}
 function buildMarks(){
