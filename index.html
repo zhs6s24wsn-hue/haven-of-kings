@@ -1616,7 +1616,9 @@ function paintGround(){
           for(let x=0;x<S_;x++){const i=Y0*WS+X0+x;if(!solid[i])continue;const X=X0+x;
             /* плотность тумана: клубы, гуще к центру закрытой земли */
             const e=Math.min(x,fy,S_-1-x,S_-1-fy)/(S_/2),n=noise(X/16,Y0/11,81)*.55+noise(X/6,Y0/5,82)*.3+noise(X/2.5,Y0/2.5,83)*.15;
-            const dens=.34+n*.5+e*.22,lv=dens+(dith(X,Y0)-.5)*.3;
+            /* край тумана рваный, как клочья, а не ровная линия */
+            const jag=(noise(X/4,Y0/4,84)-.5)*.5,e2=Math.max(0,e+jag);
+            const dens=.3+n*.5+e2*.24,lv=dens+(dith(X,Y0)-.5)*.3;
             if(lv>.88)fr.px(x,fy,'#f3f8ff');else if(lv>.66)fr.px(x,fy,'#dbe7f6cc');else if(lv>.46)fr.px(x,fy,'#c4d5ea99');else if(lv>.3)fr.px(x,fy,'#b3c8e266');}
           fy++;
         }
@@ -1907,7 +1909,6 @@ function frame(t){
   for(let i=0;i<70;i++){const x=((hash(i,11,3)*W+Math.sin(sec*.6+i)*4)%W+W)%W,y=((hash(i,12,3)*H+Math.sin(sec*.5+i*2)*3)%H+H)%H;bg.globalAlpha=.18;bg.fillRect(x|0,y|0,2+(hash(i,13,3)*5|0),1);}
   bg.globalAlpha=1;
   bg.translate(-ox,-oy);bg.scale(1/KX,1/KY);
-  bg.imageSmoothingEnabled=KX>1.02;
   {const sx=Math.max(0,ox),sy=Math.max(0,oy),sw=Math.min(WS,ox+ww)-sx,sh=Math.min(WS,oy+hh)-sy;
    if(sw>0&&sh>0){bg.drawImage(groundBase(),sx,sy,sw,sh,sx,sy,sw,sh);if(KX<1.4)bg.drawImage(ground.frames[(sec*3.2|0)%4],sx,sy,sw,sh,sx,sy,sw,sh)}}
   const vis=(x,y,w,h)=>x<ox+ww&&x+w>ox&&y<oy+hh&&y+h>oy;
