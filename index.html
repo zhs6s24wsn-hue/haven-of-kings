@@ -82,7 +82,7 @@ b,h2,h3,strong{font-weight:700}
 @keyframes up{from{transform:translateY(60%)}}
 #shead{display:flex;align-items:center;gap:10px;padding-block:9px;background:var(--wood);color:var(--paper-lt);border-bottom:3px solid var(--ink)}
 #stitle{flex:1;font-size:18px;min-width:0}
-#sclose{width:36px;height:36px;display:grid;place-items:center}
+#sclose{width:34px;height:34px;display:grid;place-items:center;padding:0 0 2px;font-size:19px;line-height:1;font-weight:700;color:var(--ink)}
 #tabs{display:flex;gap:5px;padding-top:8px;overflow-x:auto;flex:none}
 #tabs button{flex:1;white-space:nowrap;padding:6px 8px 8px;background:var(--paper-2);border:2px solid var(--ink);border-radius:4px;font-size:13px}
 #tabs button[aria-selected=true]{background:var(--wood);color:var(--paper-lt)}
@@ -167,7 +167,7 @@ h3{font-size:15px;margin-top:3px}
 #crow button{border-radius:6px}
 #shead{background:linear-gradient(var(--wood-lt) 0 3px,var(--wood) 3px 100%);box-shadow:inset 0 -4px 0 var(--wood-dk)}
 #stitle{font-size:19px;text-shadow:0 2px 0 var(--ink)}
-#sclose{background:var(--paper-2);border:2px solid var(--ink);border-radius:6px;box-shadow:inset 0 -3px 0 var(--wood-lt)}
+#sclose{background:var(--paper-2);border:2px solid var(--ink);border-radius:50%;box-shadow:inset 0 -3px 0 var(--wood-lt)}
 #tabs button{border-radius:8px 8px 3px 3px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
 #tabs button[aria-selected=true]{background:var(--wood);box-shadow:inset 0 -4px 0 var(--gold)}
 .card{border-radius:12px;box-shadow:inset 0 0 0 2px #fffaf0,0 3px 0 var(--paper-2)}
@@ -980,7 +980,7 @@ const lacking=c=>Object.entries(c).filter(([r,v])=>S.res[r]<v).map(([r,v])=>[r,M
 function pending(a){let n=0;for(const k in a.s)n+=Math.floor(a.s[k]);return n}
 /* значок «пора собрать»: накоплено заметно */
 function collectable(a){const n=performance.now();if(a._ct&&n-a._ct<400)return a._cv;a._ct=n;a._cv=collectable_(a);return a._cv}
-function collectable_(a){const r=rateOf(a);for(const k in r){if(k==='sci')continue;if(Math.floor(a.s[k]||0)>=Math.max(3,r[k]/30))return k}return null}
+function collectable_(a){const r=rateOf(a);for(const k in r){if(k==='sci')continue;if(S.res[k]>=capFor(k))continue;if(Math.floor(a.s[k]||0)>=Math.max(3,r[k]/30))return k}return null}
 function collect(a){
   settle(now());const got={};let full=false;
   for(const k in a.s){const want=Math.floor(a.s[k]);if(want<1)continue;const g=give({[k]:want})[k]||0;a.s[k]-=g;if(g)got[k]=g;if(g<want)full=true}
@@ -1397,7 +1397,7 @@ function musicStart(){if(!S.music||MUS.on)return;if(!audioCtx())return;MUS.on=tr
 function musicStop(){MUS.on=false;clearInterval(MUS.timer);if(MUS.out&&AC){MUS.out.gain.cancelScheduledValues(0)}}
 /* первое касание включает звук и, если клиент умеет, разворачивает игру на весь экран */
 let fsTried=false;
-addEventListener('pointerdown',()=>{if(S.music)musicStart();if(!fsTried){fsTried=true;try{const p=TG&&TG.requestFullscreen&&TG.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}}},{once:false});
+addEventListener('pointerdown',()=>{if(S.music)musicStart();},{once:false});
 document.addEventListener('visibilitychange',()=>{if(AC){document.hidden?AC.suspend().catch(()=>{}):(S.music||S.snd)&&AC.resume().catch(()=>{})}});
 /* дождь: тихий шум */
 function rainSound(on){
@@ -1758,7 +1758,7 @@ const ZOOMS=[.5,1,1.35,1.7,2,2.5,3,3.6];
 function resizeView(){
   const r=view.getBoundingClientRect();if(!r.width)return;
   DPR=Math.min(PERF.dpr[PERF.level],window.devicePixelRatio||1);VW=r.width;VH=r.height;SW=VW*DPR;SH=VH*DPR;
-  MINZ=Math.max(.8,Math.max(VW,VH)/WS);/* ближе не отдаляемся: пустого моря по краям не будет */
+  MINZ=Math.max(.35,Math.min(VW,VH)/WS*.7);/* можно отдалиться и увидеть всё королевство в большом море */
   applyZoom();
 }
 let BW=8,BH=8,zoomT=0,KX=1,KY=1,MINZ=.8;const MAXS=7;
@@ -1782,7 +1782,7 @@ function setZoom(z,ax,ay,user=true){
   clampCam();
 }
 function clampCam(){
-  const hw=SW/SC/2,hh=SH/SC/2,m=WS*.25;/* по краям можно отъехать в открытое море, поэтому карта ездит и вверх-вниз */
+  const hw=SW/SC/2,hh=SH/SC/2,m=WS*.6;/* по краям можно отъехать в открытое море, поэтому карта ездит и вверх-вниз */
   cam.x=Math.max(hw-m,Math.min(WS-hw+m,cam.x));
   cam.y=Math.max(hh-m,Math.min(WS-hh+m,cam.y));
 }
@@ -1923,8 +1923,15 @@ function frame(t){
   const ww=W*KX,hh=H*KY; /* сколько мира попадает в буфер */
   bg.setTransform(1,0,0,1,0,0);bg.imageSmoothingEnabled=false;
   /* открытое море за краем острова: мягкий градиент и редкая зыбь, а не плоская синева */
-  const wg=bg.createLinearGradient(0,0,0,H);wg.addColorStop(0,'#132b4b');wg.addColorStop(.45,'#1b3560');wg.addColorStop(1,'#25527c');
+  const wg=bg.createLinearGradient(0,0,0,H);wg.addColorStop(0,'#1b3560');wg.addColorStop(.5,'#1a345e');wg.addColorStop(1,'#1b3560');
   bg.fillStyle=wg;bg.fillRect(0,0,W,H);
+  /* большое море: те же редкие гребни, что и у нарисованной воды, чтобы не было видно края карты */
+  bg.fillStyle='#2a4a74';
+  if(KX<2.2){const st=6;
+    for(let y=0;y<H;y+=st)for(let x=0;x<W;x+=st){
+      const wx=Math.round(ox+x*KX),wy=Math.round(oy+y*KY);
+      if(hash(wx>>1,wy>>2,47)>.94)bg.fillRect(x,y,1,1);
+    }}
   bg.translate(-ox,-oy);bg.scale(1/KX,1/KY);
   {const sx=Math.max(0,ox),sy=Math.max(0,oy),sw=Math.min(WS,ox+ww)-sx,sh=Math.min(WS,oy+hh)-sy;
    if(sw>0&&sh>0)bg.drawImage(groundBase(),sx,sy,sw,sh,sx,sy,sw,sh)}
@@ -2036,7 +2043,7 @@ function frame(t){
     const soon=r>=9,s=soon?SOON[r-9]:null;
     if(!marksOn||(!soon&&S.lands.includes(r))){if(m.e.style.display!=='none')m.e.style.display='none';continue}
     const[ax,ay]=toScreen(soon?s.x:(r%3*16+8)*T,soon?s.y:((r/3|0)*16+8)*T);
-    if(ax<-120||ay<-60||ax>VW+120||ay>VH+60){if(m.e.style.display!=='none')m.e.style.display='none';continue}
+    if(ax<-120||ay<-60||ax>VW+120||ay>VH+60||ay<150||ay>VH-130){if(m.e.style.display!=='none')m.e.style.display='none';continue}
     const hint=soon?'Скоро · нужна ладья':(cam.z>=1.2?(CL()>=LANDS[r].from?'нажмите, чтобы открыть':`с замка ${LANDS[r].from} уровня`):(CL()>=LANDS[r].from?'открыть':`замок ${LANDS[r].from}`));
     const key=(soon?s.n:LANDS[r].n)+'|'+hint;
     if(m.key!==key){m.key=key;m.b.textContent=soon?s.n:LANDS[r].n;m.s.textContent=hint;}
@@ -2237,7 +2244,7 @@ function doCollect(a,quiet){
   if(full&&!quiet)toast('Склад полон. Постройте или улучшите склад');
   updateHud();return full;
 }
-function collectAll(){let full=false;for(const a of S.b)if(collectable(a))full=doCollect(a,true)||full;beep(880,.06);beep(1180,.1,'square',.07);buzz('medium');if(full)toast('Склад полон: часть добра осталась в зданиях')}
+function collectAll(){let full=false,any=false;for(const a of S.b)if(collectable(a)){any=true;full=doCollect(a,true)||full}beep(880,.06);beep(1180,.1,'square',.07);buzz('medium');if(!any)toast('Собирать нечего: склад полон или ещё не накопилось');else if(full)toast('Склад полон: часть добра осталась в зданиях')}
 function hearts(a){const[w,h]=size(a);for(let i=0;i<9;i++)puffs.push({x:a.x*T+8+Math.random()*(w*T-16),y:a.y*T+h*T*.55+Math.random()*12,vx:Math.random()*6-3,vy:-14-Math.random()*10,g:0,life:1.4+Math.random(),age:-Math.random()*.4,heart:true});beep(900,.08,'sine');beep(1200,.12,'sine',.1);buzz()}
 function celebrate(a){const[w,h]=size(a),x=(a.x+w/2)*T,y=(a.y+h/2)*T;for(const c of['#ffe07a','#ff8a6a','#8ad8ff','#b8f07a'])burst(x,y-12,c,9);jingle();buzz('medium')}
 function afterChange(){syncWalkers();updateHud();renderSheet(true)}
@@ -2661,12 +2668,12 @@ $('allbtn').onclick=()=>{collectAll();renderSheet(true)};
 $('rank').onclick=()=>{beep(520,.04);openSheet('b',castle());focusOn(castle())};
 $('people').onclick=()=>{beep(520,.04);openSheet('realm')};
 $('crowns').onclick=()=>toast('Короны дают за задания, походы и достижения. Ими ускоряют стройки');
-$('sclose').append(icon('cross',16));$('sclose').onclick=()=>{beep(400,.04);closeSheet()};
+$('sclose').textContent='✕';$('sclose').onclick=()=>{beep(400,.04);closeSheet()};
 $('sheet').addEventListener('pointerdown',()=>sheetHeld=true);
 for(const e of['pointerup','pointercancel'])addEventListener(e,()=>setTimeout(()=>sheetHeld=false,60));
 $('pyes').onclick=confirmPlacing;$('pno').onclick=()=>{beep(400,.04);stopPlacing()};
 if(window.ResizeObserver)new ResizeObserver(resizeView).observe($('app'));else addEventListener('resize',resizeView);
-if(TG){try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes();TG.setHeaderColor&&TG.setHeaderColor('#24324f');TG.setBackgroundColor&&TG.setBackgroundColor('#24324f');if(TG.isVersionAtLeast&&TG.isVersionAtLeast('8.0')&&TG.requestFullscreen)TG.requestFullscreen();TG.BackButton&&TG.BackButton.onClick&&TG.BackButton.hide()}catch(e){}}
+if(TG){try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes();TG.setHeaderColor&&TG.setHeaderColor('#24324f');TG.setBackgroundColor&&TG.setBackgroundColor('#24324f');TG.BackButton&&TG.BackButton.onClick&&TG.BackButton.hide()}catch(e){}}
 function buildMarks(){
   const box=$('marks');if(!box)return;box.textContent='';marks.length=0;
   for(let r=0;r<9+SOON.length;r++){
