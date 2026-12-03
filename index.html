@@ -1762,9 +1762,9 @@ function setZoom(z,ax,ay,user=true){
   clampCam();
 }
 function clampCam(){
-  const hw=SW/SC/2,hh=SH/SC/2;
-  cam.x=hw*2>=WS-1?WS/2:Math.max(hw,Math.min(WS-hw,cam.x));
-  cam.y=hh*2>=WS-1?WS/2:Math.max(hh,Math.min(WS-hh,cam.y));
+  const hw=SW/SC/2,hh=SH/SC/2,m=WS*.25;/* по краям можно отъехать в открытое море, поэтому карта ездит и вверх-вниз */
+  cam.x=Math.max(hw-m,Math.min(WS-hw+m,cam.x));
+  cam.y=Math.max(hh-m,Math.min(WS-hh+m,cam.y));
 }
 function flyTo(x,y){cam.tx=x;cam.ty=y;cam.vx=cam.vy=0}
 const camLeft=()=>cam.x-SW/SC/2,camTop=()=>cam.y-SH/SC/2;
