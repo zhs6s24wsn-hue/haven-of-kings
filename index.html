@@ -2169,7 +2169,7 @@ function updateQuest(){
   b.replaceChildren(icon(q.done?'gift':'quest',22),el('span','',el('b','',q.t),el('small','',q.done?'Задание выполнено! Заберите награду':q.n>1&&q.type!=='c'&&q.type!=='l'?`${q.have} из ${q.n}`:ADVISOR+' советует')),q.done?el('em','','Забрать'):el('em','','Где?'));
 }
 function sideItems(){
-  const list=[['gear','Настройки',()=>openSheet('settings'),false]];
+  const list=[['gear','Опции',()=>openSheet('settings'),false]];
   if(giftDue())list.push(['gift','Подарок',showGift,true]);
   if(S.petition.id>=0)list.push(['pop','Гость',showPetition,true]);
   if(lvl('market'))list.push(['trade','Рынок',()=>openSheet('trade'),false]);
