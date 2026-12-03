@@ -675,7 +675,7 @@ const ICON={};
   I('star',p=>{p.poly([[8,0],[10,5],[15.5,6],[11.5,10],[13,15.5],[8,12.5],[3,15.5],[4.5,10],[.5,6],[6,5]],(x,y)=>y<6?G[4]:x<8?G[3]:G[2])});
   I('check',p=>{p.poly([[1,8],[4,5],[7,8],[12,2],[15,5],[7,14]],(x,y)=>Gr[y<7?4:3])},true);
   I('cross',p=>{p.poly([[2,5],[5,2],[8,5],[11,2],[14,5],[11,8],[14,11],[11,14],[8,11],[5,14],[2,11],[5,8]],R[3])});
-  I('close',p=>{for(let i=0;i<4;i++){p.rect(4+i,4+i,2,2,INK);p.rect(10-i,4+i,2,2,INK)}p.rect(5,5,6,6,INK);p.rect(6,6,4,4,'#f4e3bd')},false);
+  I('close',p=>{for(let i=0;i<9;i++){p.rect(3+i,3+i,2,2,INK);p.rect(12-i,3+i,2,2,INK)}},false);
   I('plus',p=>{p.rect(7,3,2,10,Ir[4]);p.rect(3,7,10,2,Ir[4]);p.rect(7,4,2,8,'#c6ced6');p.rect(4,7,8,2,'#c6ced6')},false);
   I('minus',p=>{p.rect(3,7,10,2,Ir[4]);p.rect(4,7,8,2,'#c6ced6')},false);
   I('move',p=>{p.rect(7,3,2,10,Pl[5]);p.rect(3,7,10,2,Pl[5]);p.poly([[5,4],[8,0],[11,4]],Pl[5]);p.poly([[5,12],[8,16],[11,12]],Pl[5]);p.poly([[4,5],[0,8],[4,11]],Pl[5]);p.poly([[12,5],[16,8],[12,11]],Pl[5])});
@@ -1920,7 +1920,7 @@ function bubble(x,y,icon,kind,ref,bob){
 function frame(t){
   const dt=Math.max(0,Math.min(.1,(t-lastT)/1000||.016));lastT=t;
   if(!ground||!ground.base||view.width<4)return;
-  if(!pointers.size&&performance.now()-zoomT>260){const target=Math.max(MINZ,Math.round(cam.z*DPR)/DPR);if(Math.abs(cam.z-target)>.006){const z=cam.z+(target-cam.z)*Math.min(1,dt*10);setZoom(Math.abs(z-target)<.02?target:z,null,null,false)}}
+  if(!pointers.size&&cam.z*DPR>=1&&performance.now()-zoomT>260){const target=Math.max(MINZ,Math.round(cam.z*DPR)/DPR);if(Math.abs(cam.z-target)>.006){const z=cam.z+(target-cam.z)*Math.min(1,dt*10);setZoom(Math.abs(z-target)<.02?target:z,null,null,false)}}
   if(!$('title').hidden){cam.x=23.5*T+Math.sin(t/8000)*90;cam.y=24*T+Math.cos(t/11000)*40;clampCam()}
   else if(cam.tx!=null){const k=Math.min(1,dt*7);cam.x+=(cam.tx-cam.x)*k;cam.y+=(cam.ty-cam.y)*k;if(Math.hypot(cam.tx-cam.x,cam.ty-cam.y)<1)cam.tx=null;clampCam()}
   else if(!pointers.size&&(Math.abs(cam.vx)>2||Math.abs(cam.vy)>2)){cam.x+=cam.vx*dt;cam.y+=cam.vy*dt;cam.vx*=Math.pow(.02,dt);cam.vy*=Math.pow(.02,dt);clampCam()}
@@ -2048,7 +2048,7 @@ function frame(t){
     const soon=r>=9,s=soon?SOON[r-9]:null;
     if(!marksOn||(!soon&&S.lands.includes(r))){if(m.e.style.display!=='none')m.e.style.display='none';continue}
     const[ax,ay]=toScreen(soon?s.x:(r%3*16+8)*T,soon?s.y:((r/3|0)*16+8)*T);
-    if(ax<-120||ay<-60||ax>VW+120||ay>VH+60||ay<150||ay>VH-130){if(m.e.style.display!=='none')m.e.style.display='none';continue}
+    if(ax<-120||ay<-60||ax>VW+120||ay>VH+60||ay<150||ay>VH-170){if(m.e.style.display!=='none')m.e.style.display='none';continue}
     const hint=soon?'Скоро · нужна ладья':(cam.z>=1.2?(CL()>=LANDS[r].from?'нажмите, чтобы открыть':`с замка ${LANDS[r].from} уровня`):(CL()>=LANDS[r].from?'открыть':`замок ${LANDS[r].from}`));
     const key=(soon?s.n:LANDS[r].n)+'|'+hint;
     if(m.key!==key){m.key=key;m.b.textContent=soon?s.n:LANDS[r].n;m.s.textContent=hint;}
