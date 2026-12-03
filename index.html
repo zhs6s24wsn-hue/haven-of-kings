@@ -1375,8 +1375,9 @@ function musicTick(){
 }
 function musicStart(){if(!S.music||MUS.on)return;if(!audioCtx())return;MUS.on=true;MUS.next=0;clearInterval(MUS.timer);MUS.timer=setInterval(musicTick,220);musicTick()}
 function musicStop(){MUS.on=false;clearInterval(MUS.timer);if(MUS.out&&AC){MUS.out.gain.cancelScheduledValues(0)}}
-/* первое касание включает звук: браузеры не разрешают раньше */
-addEventListener('pointerdown',()=>{if(S.music)musicStart()},{once:false});
+/* первое касание включает звук и, если клиент умеет, разворачивает игру на весь экран */
+let fsTried=false;
+addEventListener('pointerdown',()=>{if(S.music)musicStart();if(!fsTried){fsTried=true;try{const p=TG&&TG.requestFullscreen&&TG.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}}},{once:false});
 document.addEventListener('visibilitychange',()=>{if(AC){document.hidden?AC.suspend().catch(()=>{}):(S.music||S.snd)&&AC.resume().catch(()=>{})}});
 /* дождь: тихий шум */
 function rainSound(on){
@@ -1721,23 +1722,31 @@ const buf=mk(8,8),bg=buf.getContext('2d');
 let ground=null;
 const cam={x:23.6*T,y:24*T,z:2,vx:0,vy:0,tx:null,ty:null};
 let VW=1,VH=1,DPR=1,SC=2;
-/* качество: авто следит за скоростью кадров и при тормозах упрощает картинку */
-const PERF={mode:'auto',level:0,dpr:[2,1.5,1],gap:[12,30,45],ema:16,since:0};
+/* качество: при медленных кадрах уменьшаем не частоту, а разрешение рисунка */
+const PERF={mode:'auto',level:0,dpr:[2,2,1.5],gap:[12,12,12],px:[300000,150000,90000],ema:16,since:0};
 try{const q=localStorage.getItem('tikhiy-q');if(q==='high')PERF.mode='high';else if(q==='low'){PERF.mode='low';PERF.level=2}}catch(e){}
 function setPerf(level,mode){PERF.level=level;if(mode)PERF.mode=mode;try{localStorage.setItem('tikhiy-q',PERF.mode==='auto'?'auto':PERF.mode)}catch(e){}resizeView()}
 function perfTick(ms){
   PERF.ema+=(ms-PERF.ema)*.08;const n=performance.now();
-  const limit=PERF.level===0?17:28;
-  if(PERF.mode==='auto'&&n-PERF.since>2500&&PERF.ema>limit&&PERF.level<2){PERF.since=n;setPerf(PERF.level+1);PERF.ema=PERF.level===0?16:26}
+  if(PERF.mode==='auto'&&n-PERF.since>2500&&PERF.ema>24&&PERF.level<2){PERF.since=n;setPerf(PERF.level+1);PERF.ema=18}
 }
 const ZOOMS=[.5,1,1.35,1.7,2,2.5,3,3.6];
 function resizeView(){
   const r=view.getBoundingClientRect();if(!r.width)return;
   DPR=Math.min(PERF.dpr[PERF.level],window.devicePixelRatio||1);VW=r.width;VH=r.height;
+  MINZ=Math.max(.8,Math.max(VW,VH)/WS);/* ближе не отдаляемся: пустого моря по краям не будет */
   view.width=Math.round(VW*DPR);view.height=Math.round(VH*DPR);applyZoom();
 }
-let BW=8,BH=8,zoomT=0;const MINS=.8,MAXS=7;
-function applyZoom(){SC=Math.max(MINS,Math.min(MAXS,cam.z*DPR));cam.z=SC/DPR;BW=Math.ceil(view.width/SC)+2;BH=Math.ceil(view.height/SC)+2;const w=Math.ceil(view.width/MINS)+4,h=Math.ceil(view.height/MINS)+4;if(buf.width<w)buf.width=w;if(buf.height<h)buf.height=h}
+let BW=8,BH=8,zoomT=0,KX=1,KY=1,MINZ=.8;const MAXS=7;
+function applyZoom(){
+  SC=Math.max(MINZ*DPR,Math.min(MAXS,cam.z*DPR));cam.z=SC/DPR;
+  const vw=view.width/SC,vh=view.height/SC;
+  /* рисуем не больше бюджета пикселей: далеко — крупнее пиксель, близко — точка в точку */
+  const k=Math.max(1,Math.sqrt(vw*vh/PERF.px[PERF.level]));
+  KX=KY=k;
+  BW=Math.ceil(vw/k)+2;BH=Math.ceil(vh/k)+2;
+  const w=Math.ceil(vw)+4,h=Math.ceil(vh)+4;if(buf.width<w)buf.width=w;if(buf.height<h)buf.height=h;
+}
 /* плавный зум вокруг точки (ax, ay) на экране; точка под пальцами остаётся на месте */
 function setZoom(z,ax,ay,user=true){
   if(user)zoomT=performance.now();
@@ -1748,8 +1757,8 @@ function setZoom(z,ax,ay,user=true){
 }
 function clampCam(){
   const hw=view.width/SC/2,hh=view.height/SC/2;
-  cam.x=hw*2>=WS?WS/2:Math.max(hw,Math.min(WS-hw,cam.x));
-  cam.y=hh*2>=WS?WS/2:Math.max(hh-26,Math.min(WS-hh+40,cam.y));
+  cam.x=hw*2>=WS-1?WS/2:Math.max(hw,Math.min(WS-hw,cam.x));
+  cam.y=hh*2>=WS-1?WS/2:Math.max(hh,Math.min(WS-hh,cam.y));
 }
 function flyTo(x,y){cam.tx=x;cam.ty=y;cam.vx=cam.vy=0}
 const camLeft=()=>cam.x-view.width/SC/2,camTop=()=>cam.y-view.height/SC/2;
@@ -1880,17 +1889,25 @@ function bubble(x,y,icon,kind,ref,bob){
 function frame(t){
   const dt=Math.max(0,Math.min(.1,(t-lastT)/1000||.016));lastT=t;
   if(!ground||!ground.base||view.width<4)return;
-  if(!pointers.size&&performance.now()-zoomT>260){const target=Math.max(1,Math.round(SC));if(Math.abs(SC-target)>.01){const z=cam.z+(target/DPR-cam.z)*Math.min(1,dt*10);setZoom(Math.abs(z*DPR-target)<.02?target/DPR:z,null,null,false)}}
+  if(!pointers.size&&performance.now()-zoomT>260){const target=Math.max(MINZ,Math.round(cam.z*DPR)/DPR);if(Math.abs(cam.z-target)>.006){const z=cam.z+(target-cam.z)*Math.min(1,dt*10);setZoom(Math.abs(z-target)<.02?target:z,null,null,false)}}
   if(!$('title').hidden){cam.x=23.5*T+Math.sin(t/8000)*90;cam.y=24*T+Math.cos(t/11000)*40;clampCam()}
   else if(cam.tx!=null){const k=Math.min(1,dt*7);cam.x+=(cam.tx-cam.x)*k;cam.y+=(cam.ty-cam.y)*k;if(Math.hypot(cam.tx-cam.x,cam.ty-cam.y)<1)cam.tx=null;clampCam()}
   else if(!pointers.size&&(Math.abs(cam.vx)>2||Math.abs(cam.vy)>2)){cam.x+=cam.vx*dt;cam.y+=cam.vy*dt;cam.vx*=Math.pow(.02,dt);cam.vy*=Math.pow(.02,dt);clampCam()}
   const left=camLeft(),topY=camTop(),ox=Math.floor(left),oy=Math.floor(topY),W=BW,H=BH,nowT=now(),sec=t/1000,light=daylight();
-  bg.setTransform(1,0,0,1,0,0);bg.imageSmoothingEnabled=false;bg.fillStyle=PAL.water[1];bg.fillRect(0,0,W,H);
-  bg.translate(-ox,-oy);
-  {const sx=Math.max(0,ox),sy=Math.max(0,oy),sw=Math.min(WS,ox+W)-sx,sh=Math.min(WS,oy+H)-sy;
-   if(sw>0&&sh>0){bg.drawImage(groundBase(),sx,sy,sw,sh,sx,sy,sw,sh);bg.drawImage(ground.frames[(sec*3.2|0)%4],sx,sy,sw,sh,sx,sy,sw,sh)}}
-  const vis=(x,y,w,h)=>x<ox+W&&x+w>ox&&y<oy+H&&y+h>oy;
-  const X0=Math.max(0,(ox/T|0)-3),X1=Math.min(N-1,((ox+W)/T|0)+3),Y0=Math.max(0,(oy/T|0)-1),Y1=Math.min(N-1,((oy+H)/T|0)+4);
+  const ww=W*KX,hh=H*KY; /* сколько мира попадает в буфер */
+  bg.setTransform(1,0,0,1,0,0);bg.imageSmoothingEnabled=false;
+  /* открытое море за краем острова: мягкий градиент и редкая зыбь, а не плоская синева */
+  const wg=bg.createLinearGradient(0,0,0,H);wg.addColorStop(0,'#132b4b');wg.addColorStop(.45,'#1b3560');wg.addColorStop(1,'#25527c');
+  bg.fillStyle=wg;bg.fillRect(0,0,W,H);
+  bg.fillStyle='#3a6a90';
+  for(let i=0;i<70;i++){const x=((hash(i,11,3)*W+Math.sin(sec*.6+i)*4)%W+W)%W,y=((hash(i,12,3)*H+Math.sin(sec*.5+i*2)*3)%H+H)%H;bg.globalAlpha=.18;bg.fillRect(x|0,y|0,2+(hash(i,13,3)*5|0),1);}
+  bg.globalAlpha=1;
+  bg.translate(-ox,-oy);bg.scale(1/KX,1/KY);
+  bg.imageSmoothingEnabled=KX>1.02;
+  {const sx=Math.max(0,ox),sy=Math.max(0,oy),sw=Math.min(WS,ox+ww)-sx,sh=Math.min(WS,oy+hh)-sy;
+   if(sw>0&&sh>0){bg.drawImage(groundBase(),sx,sy,sw,sh,sx,sy,sw,sh);if(KX<1.4)bg.drawImage(ground.frames[(sec*3.2|0)%4],sx,sy,sw,sh,sx,sy,sw,sh)}}
+  const vis=(x,y,w,h)=>x<ox+ww&&x+w>ox&&y<oy+hh&&y+h>oy;
+  const X0=Math.max(0,(ox/T|0)-3),X1=Math.min(N-1,((ox+ww)/T|0)+3),Y0=Math.max(0,(oy/T|0)-1),Y1=Math.min(N-1,((oy+hh)/T|0)+4);
   const list=[],lights=[];
   const shadow=(x,y,w)=>bg.drawImage(SHADOW,Math.round(x-w/2),Math.round(y-w*.19),Math.round(w),Math.round(w*.38));
   /* плоское: мостовые */
@@ -1979,8 +1996,8 @@ function frame(t){
     if(tb&&tb._r&&!quest().done){const x=tb._r[0]+(tb._r[2]>>1),y=tb._r[1]-4+Math.round(Math.sin(sec*5)*2);bg.fillStyle=INK;bg.fillRect(x-7,y-12,15,8);bg.fillRect(x-4,y-5,9,5);bg.fillRect(x-1,y-1,3,3);bg.fillStyle='#ffd04a';bg.fillRect(x-6,y-11,13,6);bg.fillRect(x-3,y-5,7,4);bg.fillRect(x,y-1,1,2)}}
   /* перенос на экран: пиксели остаются квадратными, прокрутка — плавной */
   vg.imageSmoothingEnabled=false;
-  const fx=Math.round((left-ox)*SC),fy=Math.round((topY-oy)*SC);
-  vg.drawImage(buf,0,0,W,H,-fx,-fy,W*SC,H*SC);
+  const fx=Math.round((left-ox)*SC/KX),fy=Math.round((topY-oy)*SC/KY);
+  vg.drawImage(buf,0,0,W,H,-fx,-fy,W*SC*KX,H*SC*KY);
   /* надписи */
   const fs=Math.round(Math.max(12,cam.z*6.2)*DPR);
   if(labelFS!==fs){labelFS=fs;vg.font=`700 ${fs}px 'Rubik','Segoe UI',system-ui,sans-serif`;}
@@ -2060,7 +2077,7 @@ view.addEventListener('pointermove',e=>{
 });
 let lastTap=null,zAnim=0;
 function zoomTo(z,ax,ay){
-  cancelAnimationFrame(zAnim);const z0=cam.z,t0=performance.now();z=Math.max(MINS/DPR,Math.min(MAXS/DPR,z));
+  cancelAnimationFrame(zAnim);const z0=cam.z,t0=performance.now();z=Math.max(MINZ,Math.min(MAXS/DPR,z));
   const step=()=>{const k=Math.min(1,(performance.now()-t0)/260),e=1-Math.pow(1-k,3);setZoom(z0*Math.pow(z/z0,e),ax,ay);if(k<1)zAnim=requestAnimationFrame(step)};step();
 }
 function pointerEnd(e){
