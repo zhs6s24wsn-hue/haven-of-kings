@@ -1762,7 +1762,7 @@ const ZOOMS=[.5,1,1.35,1.7,2,2.5,3,3.6];
 function resizeView(){
   const r=view.getBoundingClientRect();if(!r.width)return;
   DPR=Math.min(PERF.dpr[PERF.level],window.devicePixelRatio||1);VW=r.width;VH=r.height;SW=VW*DPR;SH=VH*DPR;
-  MINZ=Math.max(.35,Math.min(VW,VH)/WS*.7);/* можно отдалиться и увидеть всё королевство в большом море */
+  MINZ=Math.min(VW,VH)/WS*.92;/* на самом дальнем видно всё королевство и море вокруг */
   applyZoom();
 }
 let BW=8,BH=8,zoomT=0,KX=1,KY=1,MINZ=.8;const MAXS=7;
@@ -1786,7 +1786,7 @@ function setZoom(z,ax,ay,user=true){
   clampCam();
 }
 function clampCam(){
-  const hw=SW/SC/2,hh=SH/SC/2,m=WS*.6;/* по краям можно отъехать в открытое море, поэтому карта ездит и вверх-вниз */
+  const hw=SW/SC/2,hh=SH/SC/2,m=WS*.25;/* по краям можно отъехать в открытое море, поэтому карта ездит и вверх-вниз */
   cam.x=Math.max(hw-m,Math.min(WS-hw+m,cam.x));
   cam.y=Math.max(hh-m,Math.min(WS-hh+m,cam.y));
 }
@@ -1931,7 +1931,7 @@ function frame(t){
   bg.fillStyle=wg;bg.fillRect(0,0,W,H);
   /* большое море: те же редкие гребни, что и у нарисованной воды, чтобы не было видно края карты */
   bg.fillStyle='#2a4a74';
-  if(KX<2.2){const st=6;
+  {const st=8;
     for(let y=0;y<H;y+=st)for(let x=0;x<W;x+=st){
       const wx=Math.round(ox+x*KX),wy=Math.round(oy+y*KY);
       if(hash(wx>>1,wy>>2,47)>.94)bg.fillRect(x,y,1,1);
@@ -2041,7 +2041,7 @@ function frame(t){
   const label=(x,y,s,col='#fff')=>{const[a,b]=toScreen(x,y),X=a/UP,Y=b/UP;vg.lineWidth=Math.max(2,fs*.24);vg.lineJoin='round';vg.strokeStyle=INK;vg.strokeText(s,X,Y);vg.fillStyle=col;vg.fillText(s,X,Y)};
   for(const[x,y,s]of texts)label(x,y-4,s);
   /* названия земель — отдельным слоем DOM: текст не рисуется в canvas каждый кадр */
-  const marksOn=!placing;
+  const marksOn=!placing&&cam.z>=.95;/* издалека подписи сливаются в строку — показываем ближе */
   for(let r=0;r<marks.length;r++){
     const m=marks[r];if(!m)continue;
     const soon=r>=9,s=soon?SOON[r-9]:null;
@@ -2217,8 +2217,11 @@ function sideItems(){
 }
 function updateSide(){
   const s=$('side'),list=sideItems(),key=list.map(i=>i[0]).join();
-  if(s.dataset.keys!==key){s.dataset.keys=key;s.textContent='';for(const[ic,label,fn,hot]of list){const b=el('button','box'+(hot?' hot':''),icon(ic,22),el('span','',label));b.onclick=()=>{beep(520,.04);stopPlacing();fn()};s.append(b)}}
-  else list.forEach((it,i)=>{const t=s.children[i].lastChild;if(t.textContent!==it[1])t.textContent=it[1]});
+  if(s.dataset.keys!==key){
+    s.dataset.keys=key;s.textContent='';
+    for(const[ic,label,fn,hot]of list){const b=el('button','box'+(hot?' hot':''),icon(ic,22),el('span','',label));b.dataset.k=ic;b.onclick=()=>{beep(520,.04);stopPlacing();fn()};s.append(b)}
+  }else list.forEach((it,i)=>{const t=s.children[i].lastChild;if(t.textContent!==it[1])t.textContent=it[1]});
+  for(const b of s.children){const k=b.dataset.k;if(k==='plus')b.disabled=cam.z>=MAXS/DPR-.01;else if(k==='minus')b.disabled=cam.z<=MINZ+.01;}
 }
 const NAV=[['shop','hammer','Стройка'],['tasks','quest','Дела'],['war','army','Поход'],['sci','sci','Наука'],['realm','map','Ещё']];
 function updateNav(){
