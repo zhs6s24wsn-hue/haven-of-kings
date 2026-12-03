@@ -1723,7 +1723,7 @@ const view=$('view'),vg=view.getContext('2d');
 const buf=mk(8,8),bg=buf.getContext('2d');
 let ground=null;
 const cam={x:23.6*T,y:24*T,z:2,vx:0,vy:0,tx:null,ty:null};
-let VW=1,VH=1,DPR=1,SC=2;
+let VW=1,VH=1,DPR=1,SC=2,SW=1,SH=1;
 /* качество: при медленных кадрах уменьшаем не частоту, а разрешение рисунка */
 const PERF={mode:'auto',level:0,dpr:[2,2,1.5],gap:[12,12,12],px:[300000,150000,90000],ema:16,since:0};
 try{const q=localStorage.getItem('tikhiy-q');if(q==='high')PERF.mode='high';else if(q==='low'){PERF.mode='low';PERF.level=2}}catch(e){}
@@ -1735,19 +1735,21 @@ function perfTick(ms){
 const ZOOMS=[.5,1,1.35,1.7,2,2.5,3,3.6];
 function resizeView(){
   const r=view.getBoundingClientRect();if(!r.width)return;
-  DPR=Math.min(PERF.dpr[PERF.level],window.devicePixelRatio||1);VW=r.width;VH=r.height;
+  DPR=Math.min(PERF.dpr[PERF.level],window.devicePixelRatio||1);VW=r.width;VH=r.height;SW=VW*DPR;SH=VH*DPR;
   MINZ=Math.max(.8,Math.max(VW,VH)/WS);/* ближе не отдаляемся: пустого моря по краям не будет */
-  view.width=Math.round(VW*DPR);view.height=Math.round(VH*DPR);applyZoom();
+  applyZoom();
 }
 let BW=8,BH=8,zoomT=0,KX=1,KY=1,MINZ=.8;const MAXS=7;
 function applyZoom(){
   SC=Math.max(MINZ*DPR,Math.min(MAXS,cam.z*DPR));cam.z=SC/DPR;
-  const vw=view.width/SC,vh=view.height/SC;
+  const vw=SW/SC,vh=SH/SC;
   /* рисуем не больше бюджета пикселей: далеко — крупнее пиксель, близко — точка в точку */
   const k=Math.max(1,Math.sqrt(vw*vh/PERF.px[PERF.level]));
   KX=KY=k;
-  BW=Math.ceil(vw/k)+2;BH=Math.ceil(vh/k)+2;
+  BW=Math.max(4,Math.ceil(vw/k));BH=Math.max(4,Math.ceil(vh/k));
   const w=Math.ceil(vw)+4,h=Math.ceil(vh)+4;if(buf.width<w)buf.width=w;if(buf.height<h)buf.height=h;
+  /* канвас ровно по буферу: увеличение делает CSS, а не каждая перерисовка */
+  if(view.width!==BW||view.height!==BH){view.width=BW;view.height=BH;}
 }
 /* плавный зум вокруг точки (ax, ay) на экране; точка под пальцами остаётся на месте */
 function setZoom(z,ax,ay,user=true){
@@ -1758,12 +1760,12 @@ function setZoom(z,ax,ay,user=true){
   clampCam();
 }
 function clampCam(){
-  const hw=view.width/SC/2,hh=view.height/SC/2;
+  const hw=SW/SC/2,hh=SH/SC/2;
   cam.x=hw*2>=WS-1?WS/2:Math.max(hw,Math.min(WS-hw,cam.x));
   cam.y=hh*2>=WS-1?WS/2:Math.max(hh,Math.min(WS-hh,cam.y));
 }
 function flyTo(x,y){cam.tx=x;cam.ty=y;cam.vx=cam.vy=0}
-const camLeft=()=>cam.x-view.width/SC/2,camTop=()=>cam.y-view.height/SC/2;
+const camLeft=()=>cam.x-SW/SC/2,camTop=()=>cam.y-SH/SC/2;
 const toWorld=(sx,sy)=>[camLeft()+sx*DPR/SC,camTop()+sy*DPR/SC];
 const toScreen=(x,y)=>[(x-camLeft())*SC/DPR,(y-camTop())*SC/DPR];
 /* ---------- время суток по часам телефона ---------- */
@@ -1997,15 +1999,14 @@ function frame(t){
   if(placing)drawPlacing(sec);
   else if(S.quest<8&&$('modal').hidden&&!sheet){const g=questGo(),tb=g.b;
     if(tb&&tb._r&&!quest().done){const x=tb._r[0]+(tb._r[2]>>1),y=tb._r[1]-4+Math.round(Math.sin(sec*5)*2);bg.fillStyle=INK;bg.fillRect(x-7,y-12,15,8);bg.fillRect(x-4,y-5,9,5);bg.fillRect(x-1,y-1,3,3);bg.fillStyle='#ffd04a';bg.fillRect(x-6,y-11,13,6);bg.fillRect(x-3,y-5,7,4);bg.fillRect(x,y-1,1,2)}}
-  /* перенос на экран: пиксели остаются квадратными, прокрутка — плавной */
+  /* канвас равен буферу: увеличение делает CSS, за кадр — одна копия без масштаба */
   vg.imageSmoothingEnabled=false;
-  const fx=Math.round((left-ox)*SC/KX),fy=Math.round((topY-oy)*SC/KY);
-  vg.drawImage(buf,0,0,W,H,-fx,-fy,W*SC*KX,H*SC*KY);
-  /* надписи */
-  const fs=Math.round(Math.max(12,cam.z*6.2)*DPR);
+  vg.drawImage(buf,0,0,W,H,0,0,W,H);
+  const UP=KX*SC/DPR; /* пикселей CSS на пиксель буфера */
+  const fs=Math.max(6,Math.round(Math.max(12,cam.z*6.2)/UP));
   if(labelFS!==fs){labelFS=fs;vg.font=`700 ${fs}px 'Rubik','Segoe UI',system-ui,sans-serif`;}
   vg.textAlign='center';vg.textBaseline='middle';
-  const label=(x,y,s,col='#fff')=>{const[a,b]=toScreen(x,y);vg.lineWidth=Math.max(3,fs*.24);vg.lineJoin='round';vg.strokeStyle=INK;vg.strokeText(s,a*DPR,b*DPR);vg.fillStyle=col;vg.fillText(s,a*DPR,b*DPR)};
+  const label=(x,y,s,col='#fff')=>{const[a,b]=toScreen(x,y),X=a/UP,Y=b/UP;vg.lineWidth=Math.max(2,fs*.24);vg.lineJoin='round';vg.strokeStyle=INK;vg.strokeText(s,X,Y);vg.fillStyle=col;vg.fillText(s,X,Y)};
   for(const[x,y,s]of texts)label(x,y-4,s);
   /* названия земель — отдельным слоем DOM: текст не рисуется в canvas каждый кадр */
   const marksOn=!placing;
@@ -2022,7 +2023,7 @@ function frame(t){
     if(m.x!==x||m.y!==y){m.x=x;m.y=y;m.e.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;}
   }
   pops=pops.filter(p=>(p.t+=dt)<1.4);
-  for(const p of pops){vg.globalAlpha=Math.min(1,(1.4-p.t)*2.5);p.items.forEach(([res,n],i)=>{const y=p.y-p.t*22-i*14,[a,b]=toScreen(p.x,y),s=SC;vg.drawImage(ICON[res],Math.round(a*DPR-14*s),Math.round(b*DPR-7*s),14*s,14*s);vg.textAlign='left';label(p.x+2,y,n,'#fff6c8');vg.textAlign='center'});vg.globalAlpha=1}
+  for(const p of pops){vg.globalAlpha=Math.min(1,(1.4-p.t)*2.5);p.items.forEach(([res,n],i)=>{const y=p.y-p.t*22-i*14,[a,b]=toScreen(p.x,y),s=14/UP;vg.drawImage(ICON[res],Math.round(a/UP-s/2),Math.round(b/UP-s/2),s,s);vg.textAlign='left';label(p.x+2,y,n,'#fff6c8');vg.textAlign='center'});vg.globalAlpha=1}
 }
 function outlineBox(x,y,w,h,sec){const o=Math.sin(sec*6)>0?1:2;bg.fillStyle='#fff6c8';const L=5;
   for(const[cx,cy,dx,dy]of[[x-o,y-o,1,1],[x+w+o-1,y-o,-1,1],[x-o,y+h+o-1,1,-1],[x+w+o-1,y+h+o-1,-1,-1]]){bg.fillRect(Math.min(cx,cx+dx*(L-1)),cy,L,1);bg.fillRect(cx,Math.min(cy,cy+dy*(L-1)),1,L)}}
