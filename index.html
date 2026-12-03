@@ -14,14 +14,18 @@
   --font:'Rubik','Segoe UI',system-ui,sans-serif; color-scheme:light;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden}
+html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
 body{background:#24324f;color:var(--ink);font-family:var(--font);font-weight:500;font-size:15px;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 button{font-family:var(--font);font-weight:700;font-size:inherit;color:inherit;cursor:pointer;background:none;border:0}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 button:disabled{cursor:default}
 img.ic,canvas.th,img.th{image-rendering:pixelated;flex:none}
-#app{position:relative;max-width:520px;height:100%;margin:0 auto;overflow:hidden}
+#app{position:fixed;top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px);right:env(safe-area-inset-right,0px);max-width:none;margin:0;overflow:hidden;touch-action:none;background:#24324f}
 #view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated;cursor:grab}
+#marks{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+#marks div{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;font-weight:700;font-size:13px;line-height:1.1;color:#fff;text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),1px 1px 0 var(--ink),-1px 1px 0 var(--ink),1px -1px 0 var(--ink),-1px -1px 0 var(--ink);will-change:transform}
+#marks div b{display:block;font-size:13px}
+#marks div small{display:block;font-size:10px;color:#ffe39a;opacity:.92}
 .pad{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 b,h2,h3,strong{font-weight:700}
 .card b,#win h2,#stitle,h3{letter-spacing:0}
@@ -74,7 +78,7 @@ b,h2,h3,strong{font-weight:700}
 .btn:disabled{filter:grayscale(.75) brightness(.92);opacity:.75}
 .btn:active:not(:disabled){transform:translateY(2px)}
 /* окна */
-#sheet{position:absolute;left:0;right:0;bottom:0;max-height:min(78%,660px);z-index:5;display:flex;flex-direction:column;background:var(--paper);border-top:3px solid var(--ink);box-shadow:0 -4px 0 var(--wood),0 -7px 0 var(--ink);animation:up .22s steps(5)}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:min(78%,660px);z-index:5;display:flex;flex-direction:column;background:var(--paper);border-top:3px solid var(--ink);box-shadow:0 -4px 0 var(--wood),0 -7px 0 var(--ink);animation:up .26s cubic-bezier(.2,.8,.25,1);will-change:transform}
 @keyframes up{from{transform:translateY(60%)}}
 #shead{display:flex;align-items:center;gap:10px;padding-block:9px;background:var(--wood);color:var(--paper-lt);border-bottom:3px solid var(--ink)}
 #stitle{flex:1;font-size:18px;min-width:0}
@@ -106,7 +110,7 @@ b,h2,h3,strong{font-weight:700}
 .up{color:var(--green-dk)}
 h3{font-size:15px;margin-top:3px}
 /* всплывающее окно */
-#modal{position:absolute;inset:0;z-index:7;background:rgba(20,16,40,.62);display:flex;align-items:center;justify-content:center;padding-block:20px}
+#modal{position:absolute;inset:0;z-index:7;background:rgba(20,16,40,.62);display:flex;align-items:center;justify-content:center;padding-block:20px;animation:fade .18s ease-out}
 #win{width:100%;max-width:360px;max-height:100%;overflow-y:auto;background:var(--paper);border:3px solid var(--ink);box-shadow:inset 0 0 0 3px var(--paper-lt),0 0 0 4px var(--wood),0 0 0 7px var(--ink);border-radius:4px;padding:16px 14px;display:flex;flex-direction:column;gap:11px;text-align:center}
 #win h2{font-size:21px;line-height:1.15;text-wrap:balance}
 #win p{font-size:16px;line-height:1.4;font-weight:500}
@@ -117,7 +121,8 @@ h3{font-size:15px;margin-top:3px}
 .days div{border:2px solid var(--ink);border-radius:3px;padding:5px 0;font-size:12px;background:var(--paper-2)}
 .days div.got{background:#b9d98a}
 .days div.now{background:var(--gold)}
-#toast{position:absolute;left:50%;top:118px;transform:translateX(-50%);z-index:8;width:max-content;max-width:calc(100% - 90px);padding:8px 13px 11px;text-align:center;font-size:14px;pointer-events:none}
+#toast{position:absolute;left:50%;top:118px;transform:translateX(-50%);z-index:8;width:max-content;max-width:calc(100% - 90px);padding:8px 13px 11px;text-align:center;font-size:14px;pointer-events:none;animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 
 /* компактная раскладка: больше места под карту */
@@ -174,6 +179,7 @@ h3{font-size:15px;margin-top:3px}
 <body>
 <div id="app">
   <canvas id="view" aria-label="Карта королевства"></canvas>
+  <div id="marks"></div>
   <div id="title" hidden><canvas id="tcv"></canvas><div id="logo"><span>Haven</span><span>of Kings</span></div><p>Построй королевство с нуля</p><div id="tbtns"></div></div>
   <div id="top" class="pad">
     <div id="crow">
@@ -1509,91 +1515,117 @@ function paintGround(){
   const base=new Pix(WS,WS),G=PAL.grass,Wt=PAL.water,D=PAL.dirt,Sd=PAL.sand;
   const frames=[0,1,2,3].map(()=>new Pix(WS,WS));
   const solid=new Uint8Array(WS*WS),grassy=new Uint8Array(WS*WS);
-  for(let px=0;px<WS;px++){
-    const tx=(px+.5)/T,stair=stairAt(px);let dLand=99,dHigh=99,seaTop=false;
-    for(let py=0;py<WS;py++){
-      const ty=(py+.5)/T,cd=coastDist(tx,ty),id=innerDist(tx,ty),w=Math.min(cd,id)*T,sea=cd<id,dh=dith(px,py);
-      let col;
-      if(w<0){
-        dLand++;dHigh=99;
-        if(seaTop&&dLand<=CLIFF){ /* морской обрыв */
-          const k=dLand,n=noise((px+(k>>2))/4.5,k/8,24),crack=hash((px+(k>>2))/5|0,k/6|0,25);
-          let t=k<4?4:k<9?3:2;if(n>.62)t++;if(n<.34)t--;if(((px+(k>>2))%7)===0&&crack>.45)t-=2;if(k>=CLIFF-1)t=0;if(k<=2)col=G[k===1?4:2];else col=ROCK[Math.max(0,Math.min(5,t))];
-          if(k===3&&hash(px,1,26)>.55)col=G[2];solid[py*WS+px]=1;
-        }else{
-          const depth=-w+(noise(px/14,py/9,3)-.5)*7+(dh-.5)*2.5,shade=seaTop&&dLand<=CLIFF+6;
-          col=Wt[shade?1:depth<3?4:depth<9?3:depth<24?2:1];
-          if(!shade&&noise(px/26,py/7,31)>.72&&depth>7)col=Wt[depth<24?3:2];
-          const edge=shade?dLand-CLIFF-1:-w;
-          for(let f=0;f<4;f++){
-            if(edge<1.4+Math.sin(f*Math.PI/2+noise(px/9,py/9,8)*6)*1.2)frames[f].px(px,py,Wt[6]);
-            else if(edge>3&&edge<5&&noise(px/5+f*.7,py/5,77)>.68)frames[f].px(px,py,Wt[5]);
-            else if(edge>5){const cell=hash((px+f*2)>>3,py>>3,55);if(cell>.9&&(py&7)===((cell*91)&7)&&((px+f*2)&7)<(f<2?5:3))frames[f].px(px,py,Wt[cell>.975?6:edge<22?4:3])}
-          }
-        }
-      }else{
-        if(dLand>0)seaTop=false;dLand=0;seaTop=sea&&!bay(tx,ty);solid[py*WS+px]=1;
-        const high=w>16&&highAt(tx,ty);
-        if(high)dHigh=0;else dHigh++;
-        if(!high&&dHigh<=CLIFF){
-          if(stair){const k=(dHigh-1)%4;col=PAL.warm[k===0?5:k===1?4:k===2?3:1];if(Math.abs(((px+8)%16)-8)>6)col=PAL.warm[2]}
-          else{const k=dHigh,n=noise((px+(k>>2))/4.5,k/7,27);let t=k<4?4:k<9?3:2;if(n>.62)t++;if(n<.34)t--;if((px+(k>>2))%7===0&&hash((px+(k>>2))/7|0,k/6|0,28)>.4)t-=2;if(k>=CLIFF-1)t=1;col=k<=2?G[k===1?4:1]:ROCK[Math.max(0,Math.min(5,t))];if(k===3&&hash(px,2,29)>.55)col=G[1]}
-        }else{
-          const beach=sea&&bay(tx,ty);
-          if(beach&&w<15+(noise(px/6,py/6,4)-.5)*5)col=Sd[w<3?2:3+(dh>.82?1:0)-(noise(px/3,py/3,6)>.72?1:0)];
-          else if(!sea&&w<3.4+(noise(px/6,py/6,4)-.5)*4)col=D[w<1.6?1:2];
-          else if(sea&&w<1.6)col=G[1];else if(sea&&w<3)col=G[5];
-          else{
-            /* дороги с неровными краями */
-            const wob=(noise(px/5,py/5,12)-.5)*3.6,rh=px>4*T&&px<44*T?Math.abs(py-(ROAD_Y*T+8))-7.6:99,rv=py>23*T-6&&py<43*T?Math.abs(px-(ROAD_X*T+8))-7:99,rd=Math.min(rh,rv)+wob;
-            if(rd<0){const n=noise(px/3.2,py/3.2,14),m=noise(px/21,py/21,15);col=rd>-1.5?D[3]:Sd[n>.76?4:n<.22?1:m+(dh-.5)*.35>.52?3:2]}
-            else{
-              const big=noise(px/80,py/80,1)*.65+noise(px/24,py/24,2)*.35+(dh-.5)*.08;
-              let k=big<.37?2:big<.63?3:4;
-              if(high)k=Math.min(4,k+0);
-              if(rd<1.4)k=1;else if(rd<2.8)k=4;
-              if(beach&&w<18)k=2;
-              col=G[k];grassy[py*WS+px]=rd>4?1:0;
-              const fine=hash(px,py,3);if(fine>.97)col=G[Math.min(5,k+1)];else if(fine<.025)col=G[Math.max(0,k-1)];
-              /* кромка уступа */
-              if(high){if(!highAt(tx,ty+2/T))col=G[5];else if(!highAt(tx-1.5/T,ty)||!highAt(tx+1.5/T,ty)||!highAt(tx,ty-1.5/T))col=G[1]}
+  const out={base:null,frames:null,fog:[],done:false};
+  let px=0,phase=0,r=0,fr=null,fy=0;
+  out.step=budget=>{
+    const until=performance.now()+budget;
+    while(!out.done){
+      if(phase===0){
+        if(px>=WS){phase=1;continue}
+        const tx=(px+.5)/T,stair=stairAt(px);let dLand=99,dHigh=99,seaTop=false;
+        for(let py=0;py<WS;py++){
+          const ty=(py+.5)/T,cd=coastDist(tx,ty),id=innerDist(tx,ty),w=Math.min(cd,id)*T,sea=cd<id,dh=dith(px,py);
+          let col;
+          if(w<0){
+            dLand++;dHigh=99;
+            if(seaTop&&dLand<=CLIFF){ /* морской обрыв */
+              const k=dLand,n=noise((px+(k>>2))/4.5,k/8,24),crack=hash((px+(k>>2))/5|0,k/6|0,25);
+              let t=k<4?4:k<9?3:2;if(n>.62)t++;if(n<.34)t--;if(((px+(k>>2))%7)===0&&crack>.45)t-=2;if(k>=CLIFF-1)t=0;if(k<=2)col=G[k===1?4:2];else col=ROCK[Math.max(0,Math.min(5,t))];
+              if(k===3&&hash(px,1,26)>.55)col=G[2];solid[py*WS+px]=1;
+            }else{
+              const depth=-w+(noise(px/14,py/9,3)-.5)*7+(dh-.5)*2.5,shade=seaTop&&dLand<=CLIFF+6;
+              col=Wt[shade?1:depth<3?4:depth<9?3:depth<24?2:1];
+              if(!shade&&noise(px/26,py/7,31)>.72&&depth>7)col=Wt[depth<24?3:2];
+              const edge=shade?dLand-CLIFF-1:-w;
+              for(let f=0;f<4;f++){
+                if(edge<1.4+Math.sin(f*Math.PI/2+noise(px/9,py/9,8)*6)*1.2)frames[f].px(px,py,Wt[6]);
+                else if(edge>3&&edge<5&&noise(px/5+f*.7,py/5,77)>.68)frames[f].px(px,py,Wt[5]);
+                else if(edge>5){const cell=hash((px+f*2)>>3,py>>3,55);if(cell>.9&&(py&7)===((cell*91)&7)&&((px+f*2)&7)<(f<2?5:3))frames[f].px(px,py,Wt[cell>.975?6:edge<22?4:3])}
+              }
+            }
+          }else{
+            if(dLand>0)seaTop=false;dLand=0;seaTop=sea&&!bay(tx,ty);solid[py*WS+px]=1;
+            const high=w>16&&highAt(tx,ty);
+            if(high)dHigh=0;else dHigh++;
+            if(!high&&dHigh<=CLIFF){
+              if(stair){const k=(dHigh-1)%4;col=PAL.warm[k===0?5:k===1?4:k===2?3:1];if(Math.abs(((px+8)%16)-8)>6)col=PAL.warm[2]}
+              else{const k=dHigh,n=noise((px+(k>>2))/4.5,k/7,27);let t=k<4?4:k<9?3:2;if(n>.62)t++;if(n<.34)t--;if((px+(k>>2))%7===0&&hash((px+(k>>2))/7|0,k/6|0,28)>.4)t-=2;if(k>=CLIFF-1)t=1;col=k<=2?G[k===1?4:1]:ROCK[Math.max(0,Math.min(5,t))];if(k===3&&hash(px,2,29)>.55)col=G[1]}
+            }else{
+              const beach=sea&&bay(tx,ty);
+              if(beach&&w<15+(noise(px/6,py/6,4)-.5)*5)col=Sd[w<3?2:3+(dh>.82?1:0)-(noise(px/3,py/3,6)>.72?1:0)];
+              else if(!sea&&w<3.4+(noise(px/6,py/6,4)-.5)*4)col=D[w<1.6?1:2];
+              else if(sea&&w<1.6)col=G[1];else if(sea&&w<3)col=G[5];
+              else{
+                /* дороги с неровными краями */
+                const wob=(noise(px/5,py/5,12)-.5)*3.6,rh=px>4*T&&px<44*T?Math.abs(py-(ROAD_Y*T+8))-7.6:99,rv=py>23*T-6&&py<43*T?Math.abs(px-(ROAD_X*T+8))-7:99,rd=Math.min(rh,rv)+wob;
+                if(rd<0){const n=noise(px/3.2,py/3.2,14),m=noise(px/21,py/21,15);col=rd>-1.5?D[3]:Sd[n>.76?4:n<.22?1:m+(dh-.5)*.35>.52?3:2]}
+                else{
+                  const big=noise(px/80,py/80,1)*.65+noise(px/24,py/24,2)*.35+(dh-.5)*.08;
+                  let k=big<.37?2:big<.63?3:4;
+                  if(high)k=Math.min(4,k+0);
+                  if(rd<1.4)k=1;else if(rd<2.8)k=4;
+                  if(beach&&w<18)k=2;
+                  col=G[k];grassy[py*WS+px]=rd>4?1:0;
+                  const fine=hash(px,py,3);if(fine>.97)col=G[Math.min(5,k+1)];else if(fine<.025)col=G[Math.max(0,k-1)];
+                  /* кромка уступа */
+                  if(high){if(!highAt(tx,ty+2/T))col=G[5];else if(!highAt(tx-1.5/T,ty)||!highAt(tx+1.5/T,ty)||!highAt(tx,ty-1.5/T))col=G[1]}
+                }
+              }
             }
           }
+          base.px(px,py,col);
         }
+        px++;
+        if(performance.now()>=until)break;
+        continue;
       }
-      base.px(px,py,col);
+      if(phase===1){
+        /* пучки травы, кустики и цветы */
+        const put=(x,y,c)=>base.px(x,y,c);
+        for(let j=2;j<WS-8;j+=6)for(let i=2;i<WS-8;i+=6){
+          const x=i+(hash(i,j,41)*5|0),y=j+(hash(j,i,42)*5|0),rr=hash(i,j,43);
+          if(!grassy[y*WS+x]||!grassy[y*WS+x+5]||!grassy[(y+3)*WS+x]||!grassy[Math.max(0,y-4)*WS+x])continue;
+          const meadow=noise(x/55,y/55,44),big=noise(x/80,y/80,1)*.65+noise(x/24,y/24,2)*.35,k=big<.37?2:big<.63?3:4,dk=G[k-1],lt=G[Math.min(5,k+1)];
+          if(rr<.26){put(x,y,dk);put(x+1,y+1,dk);put(x+2,y,dk);put(x+2,y-1,lt);put(x,y-1,lt);put(x+4,y+1,dk);put(x+4,y,lt)}
+          else if(rr<.31&&noise(x/40,y/40,47)>.5){for(const[dx,h]of[[0,4],[2,6],[4,3],[-2,3]]){for(let n=0;n<h;n++)put(x+dx+(n>h-3?(dx>1?1:-1):0),y+2-n,n>h-3?lt:dk)}put(x,y+3,G[0]);put(x+2,y+3,G[0])}
+          else if(rr<.37&&meadow>.52){const c=['#fff6de','#ffd84a','#ff8fb0','#c0a4ff','#f8705a'][hash(x>>6,y>>6,46)*5|0];put(x,y-1,c);put(x-1,y,c);put(x+1,y,c);put(x,y+1,c);put(x,y,'#f7a62c');put(x,y+2,G[1]);put(x+1,y+2,G[1])}
+          else if(rr>.988){base.rect(x,y,3,2,PAL.stone[4]);base.rect(x,y+2,3,1,G[1]);put(x,y,PAL.stone[5])}
+        }
+        /* камыш у прудов и реки */
+        for(let n=0;n<3000;n++){const x=hash(n,1,61)*WS|0,y=hash(n,2,62)*WS|0,w=innerDist(x/T,y/T)*T;
+          if(w>-3&&w<1&&coastDist(x/T,y/T)>1.5&&noise(x/40,y/40,63)>.55&&Math.abs(y-ROAD_Y*T-8)>18){for(let k=0;k<3;k++){const h=5+(hash(n,k)*5|0),X=x+k*2-2;base.rect(X,y-h,1,h,PAL.leaf[3+(k&1)]);if(k===1)base.rect(X,y-h-2,1,3,PAL.wood[3])}}}
+        /* мост */
+        {const W=PAL.wood,rx=riverX(ROAD_Y+.5)*T|0,x0=rx-24,x1=rx+24,y0=ROAD_Y*T+1,h=14;
+          for(const f of frames)for(let x=x0-1;x<x1+1;x++)for(let y=y0-5;y<y0+h+6;y++)f.px(x,y,'#00000000');
+          base.rect(x0,y0+h,x1-x0,4,'#1b356088');base.rect(x0,y0-1,x1-x0,h+2,W[3]);for(let x=x0;x<x1;x+=4){base.rect(x,y0,1,h,W[1]);base.rect(x+1,y0,1,h,W[4])}
+          for(const y of[y0-4,y0+h-1]){base.rect(x0-2,y,x1-x0+4,2,W[4]);base.rect(x0-2,y+2,x1-x0+4,1,W[1]);for(let x=x0-2;x<=x1;x+=10){base.rect(x,y-3,3,7,W[2]);base.rect(x,y-4,3,2,W[5])}}}
+        /* камни в море вокруг острова */
+        for(let n=0;n<70;n++){const x=hash(n,5,71)*WS,y=hash(n,6,72)*WS,d=coastDist(x/T,y/T);if(d<-.9&&d>-3){const s=rockSprite(n);for(const f of frames)f.rect(x+1,y+s.h-3,s.w-2,2,Wt[6]);base.blit(s,x|0,y|0)}}
+        out.base=base.canvas();out.frames=frames.map(f=>f.canvas());
+        phase=2;continue;
+      }
+      if(phase===2){
+        if(r>=9){phase=3;continue}
+        const S_=16*T,ox=r%3*S_,oy=(r/3|0)*S_;
+        if(!fr){fr=new Pix(S_,S_);fy=0}
+        while(fy<S_&&performance.now()<until){
+          const X0=ox,Y0=oy+fy;
+          for(let x=0;x<S_;x++){const i=Y0*WS+X0+x;if(!solid[i])continue;const X=X0+x;
+            /* плотность тумана: клубы, гуще к центру закрытой земли */
+            const e=Math.min(x,fy,S_-1-x,S_-1-fy)/(S_/2),n=noise(X/16,Y0/11,81)*.55+noise(X/6,Y0/5,82)*.3+noise(X/2.5,Y0/2.5,83)*.15;
+            const dens=.34+n*.5+e*.22,lv=dens+(dith(X,Y0)-.5)*.3;
+            if(lv>.88)fr.px(x,fy,'#f3f8ff');else if(lv>.66)fr.px(x,fy,'#dbe7f6cc');else if(lv>.46)fr.px(x,fy,'#c4d5ea99');else if(lv>.3)fr.px(x,fy,'#b3c8e266');}
+          fy++;
+        }
+        if(fy>=S_){out.fog[r]=fr.canvas();fr=null;r++}
+        if(performance.now()>=until)break;
+        continue;
+      }
+      out.done=true;
     }
-  }
-  /* пучки травы, кустики и цветы */
-  const put=(x,y,c)=>base.px(x,y,c);
-  for(let j=2;j<WS-8;j+=6)for(let i=2;i<WS-8;i+=6){
-    const x=i+(hash(i,j,41)*5|0),y=j+(hash(j,i,42)*5|0),r=hash(i,j,43);
-    if(!grassy[y*WS+x]||!grassy[y*WS+x+5]||!grassy[(y+3)*WS+x]||!grassy[Math.max(0,y-4)*WS+x])continue;
-    const meadow=noise(x/55,y/55,44),big=noise(x/80,y/80,1)*.65+noise(x/24,y/24,2)*.35,k=big<.37?2:big<.63?3:4,dk=G[k-1],lt=G[Math.min(5,k+1)];
-    if(r<.26){put(x,y,dk);put(x+1,y+1,dk);put(x+2,y,dk);put(x+2,y-1,lt);put(x,y-1,lt);put(x+4,y+1,dk);put(x+4,y,lt)}
-    else if(r<.31&&noise(x/40,y/40,47)>.5){for(const[dx,h]of[[0,4],[2,6],[4,3],[-2,3]]){for(let n=0;n<h;n++)put(x+dx+(n>h-3?(dx>1?1:-1):0),y+2-n,n>h-3?lt:dk)}put(x,y+3,G[0]);put(x+2,y+3,G[0])}
-    else if(r<.37&&meadow>.52){const c=['#fff6de','#ffd84a','#ff8fb0','#c0a4ff','#f8705a'][hash(x>>6,y>>6,46)*5|0];put(x,y-1,c);put(x-1,y,c);put(x+1,y,c);put(x,y+1,c);put(x,y,'#f7a62c');put(x,y+2,G[1]);put(x+1,y+2,G[1])}
-    else if(r>.988){base.rect(x,y,3,2,PAL.stone[4]);base.rect(x,y+2,3,1,G[1]);put(x,y,PAL.stone[5])}
-  }
-  /* камыш у прудов и реки */
-  for(let n=0;n<3000;n++){const x=hash(n,1,61)*WS|0,y=hash(n,2,62)*WS|0,w=innerDist(x/T,y/T)*T;
-    if(w>-3&&w<1&&coastDist(x/T,y/T)>1.5&&noise(x/40,y/40,63)>.55&&Math.abs(y-ROAD_Y*T-8)>18){for(let k=0;k<3;k++){const h=5+(hash(n,k)*5|0),X=x+k*2-2;base.rect(X,y-h,1,h,PAL.leaf[3+(k&1)]);if(k===1)base.rect(X,y-h-2,1,3,PAL.wood[3])}}}
-  /* мост */
-  {const W=PAL.wood,rx=riverX(ROAD_Y+.5)*T|0,x0=rx-24,x1=rx+24,y0=ROAD_Y*T+1,h=14;
-    for(const f of frames)for(let x=x0-1;x<x1+1;x++)for(let y=y0-5;y<y0+h+6;y++)f.px(x,y,'#00000000');
-    base.rect(x0,y0+h,x1-x0,4,'#1b356088');base.rect(x0,y0-1,x1-x0,h+2,W[3]);for(let x=x0;x<x1;x+=4){base.rect(x,y0,1,h,W[1]);base.rect(x+1,y0,1,h,W[4])}
-    for(const y of[y0-4,y0+h-1]){base.rect(x0-2,y,x1-x0+4,2,W[4]);base.rect(x0-2,y+2,x1-x0+4,1,W[1]);for(let x=x0-2;x<=x1;x+=10){base.rect(x,y-3,3,7,W[2]);base.rect(x,y-4,3,2,W[5])}}}
-  /* камни в море вокруг острова */
-  for(let n=0;n<70;n++){const x=hash(n,5,71)*WS,y=hash(n,6,72)*WS,d=coastDist(x/T,y/T);if(d<-.9&&d>-3){const s=rockSprite(n);for(const f of frames)f.rect(x+1,y+s.h-3,s.w-2,2,Wt[6]);base.blit(s,x|0,y|0)}}
-  /* сумрак закрытых наделов ложится только на сушу */
-  const fog=[];for(let r=0;r<9;r++){const S_=16*T,ox=r%3*S_,oy=(r/3|0)*S_,p=new Pix(S_,S_);
-    for(let y=0;y<S_;y++)for(let x=0;x<S_;x++){const i=(oy+y)*WS+ox+x;if(!solid[i])continue;const X=ox+x,Y=oy+y;
-      /* плотность тумана: клубы, гуще к центру закрытой земли */
-      const e=Math.min(x,y,S_-1-x,S_-1-y)/(S_/2),n=noise(X/16,Y/11,81)*.55+noise(X/6,Y/5,82)*.3+noise(X/2.5,Y/2.5,83)*.15;
-      const dens=.34+n*.5+e*.22,lv=dens+(dith(X,Y)-.5)*.3;
-      if(lv>.88)p.px(x,y,'#f3f8ff');else if(lv>.66)p.px(x,y,'#dbe7f6cc');else if(lv>.46)p.px(x,y,'#c4d5ea99');else if(lv>.3)p.px(x,y,'#b3c8e266');}
-    fog.push(p.canvas())}
-  return {base:base.canvas(),frames:frames.map(f=>f.canvas()),fog};
+    return out.done;
+  };
+  return out;
 }
 
 /* ---------- жители, звери, украшения, стройплощадки ---------- */
@@ -1690,12 +1722,13 @@ let ground=null;
 const cam={x:23.6*T,y:24*T,z:2,vx:0,vy:0,tx:null,ty:null};
 let VW=1,VH=1,DPR=1,SC=2;
 /* качество: авто следит за скоростью кадров и при тормозах упрощает картинку */
-const PERF={mode:'auto',level:0,dpr:[2,1.5,1],gap:[30,33,45],ema:16,since:0};
+const PERF={mode:'auto',level:0,dpr:[2,1.5,1],gap:[12,30,45],ema:16,since:0};
 try{const q=localStorage.getItem('tikhiy-q');if(q==='high')PERF.mode='high';else if(q==='low'){PERF.mode='low';PERF.level=2}}catch(e){}
 function setPerf(level,mode){PERF.level=level;if(mode)PERF.mode=mode;try{localStorage.setItem('tikhiy-q',PERF.mode==='auto'?'auto':PERF.mode)}catch(e){}resizeView()}
 function perfTick(ms){
   PERF.ema+=(ms-PERF.ema)*.08;const n=performance.now();
-  if(PERF.mode==='auto'&&n-PERF.since>3000&&PERF.ema>22&&PERF.level<2){PERF.since=n;setPerf(PERF.level+1);PERF.ema=14}
+  const limit=PERF.level===0?17:28;
+  if(PERF.mode==='auto'&&n-PERF.since>2500&&PERF.ema>limit&&PERF.level<2){PERF.since=n;setPerf(PERF.level+1);PERF.ema=PERF.level===0?16:26}
 }
 const ZOOMS=[.5,1,1.35,1.7,2,2.5,3,3.6];
 function resizeView(){
@@ -1834,7 +1867,8 @@ const ducks=[[28.6,29.2],[8.3,16.6],[41,24]].map(([x,y],i)=>({cx:x*T,cy:y*T,r:10
 function popText(x,y,items){pops.push({x,y,items,t:0})}
 function burst(x,y,col,n=10){for(let i=0;i<n;i++)puffs.push({x:x+Math.random()*12-6,y:y+Math.random()*8-4,vx:Math.random()*36-18,vy:-Math.random()*30-8,g:70,life:.5+Math.random()*.4,age:0,col,s:2})}
 /* ---------- кадр ---------- */
-let placing=null,selected=null,bubbles=[],lastT=0,smokeT=0;
+let placing=null,selected=null,bubbles=[],lastT=0,smokeT=0,labelFS=0;
+const marks=[];
 function bubble(x,y,icon,kind,ref,bob){
   const by=Math.round(y-18+bob);
   bg.fillStyle=INK;bg.fillRect(x-9,by-1,18,18);bg.fillRect(x-10,by,20,16);bg.fillRect(x-2,by+17,4,2);bg.fillRect(x-1,by+19,2,1);
@@ -1845,7 +1879,7 @@ function bubble(x,y,icon,kind,ref,bob){
 }
 function frame(t){
   const dt=Math.max(0,Math.min(.1,(t-lastT)/1000||.016));lastT=t;
-  if(!ground||view.width<4)return;
+  if(!ground||!ground.base||view.width<4)return;
   if(!pointers.size&&performance.now()-zoomT>260){const target=Math.max(1,Math.round(SC));if(Math.abs(SC-target)>.01){const z=cam.z+(target/DPR-cam.z)*Math.min(1,dt*10);setZoom(Math.abs(z*DPR-target)<.02?target/DPR:z,null,null,false)}}
   if(!$('title').hidden){cam.x=23.5*T+Math.sin(t/8000)*90;cam.y=24*T+Math.cos(t/11000)*40;clampCam()}
   else if(cam.tx!=null){const k=Math.min(1,dt*7);cam.x+=(cam.tx-cam.x)*k;cam.y+=(cam.ty-cam.y)*k;if(Math.hypot(cam.tx-cam.x,cam.ty-cam.y)<1)cam.tx=null;clampCam()}
@@ -1948,10 +1982,25 @@ function frame(t){
   const fx=Math.round((left-ox)*SC),fy=Math.round((topY-oy)*SC);
   vg.drawImage(buf,0,0,W,H,-fx,-fy,W*SC,H*SC);
   /* надписи */
-  const fs=Math.round(Math.max(12,cam.z*6.2)*DPR);vg.font=`700 ${fs}px 'Rubik',sans-serif`;vg.textAlign='center';vg.textBaseline='middle';
+  const fs=Math.round(Math.max(12,cam.z*6.2)*DPR);
+  if(labelFS!==fs){labelFS=fs;vg.font=`700 ${fs}px 'Rubik','Segoe UI',system-ui,sans-serif`;}
+  vg.textAlign='center';vg.textBaseline='middle';
   const label=(x,y,s,col='#fff')=>{const[a,b]=toScreen(x,y);vg.lineWidth=Math.max(3,fs*.24);vg.lineJoin='round';vg.strokeStyle=INK;vg.strokeText(s,a*DPR,b*DPR);vg.fillStyle=col;vg.fillText(s,a*DPR,b*DPR)};
   for(const[x,y,s]of texts)label(x,y-4,s);
-  for(let r=0;r<9;r++)if(!S.lands.includes(r)){const x=(r%3*16+8)*T,y=((r/3|0)*16+8)*T;label(x,y+6,LANDS[r].n);if(cam.z>=1.2)label(x,y+18,CL()>=LANDS[r].from?'нажмите, чтобы открыть':`с замка ${LANDS[r].from} уровня`,'#ffe39a');else label(x,y+16,CL()>=LANDS[r].from?'открыть':`замок ${LANDS[r].from}`,'#ffe39a')}
+  /* названия земель — отдельным слоем DOM: текст не рисуется в canvas каждый кадр */
+  const marksOn=!placing;
+  for(let r=0;r<9;r++){
+    const m=marks[r];if(!m)continue;
+    if(!marksOn||S.lands.includes(r)){if(m.e.style.display!=='none')m.e.style.display='none';continue}
+    const[ax,ay]=toScreen((r%3*16+8)*T,((r/3|0)*16+8)*T);
+    if(ax<-120||ay<-60||ax>VW+120||ay>VH+60){if(m.e.style.display!=='none')m.e.style.display='none';continue}
+    const hint=cam.z>=1.2?(CL()>=LANDS[r].from?'нажмите, чтобы открыть':`с замка ${LANDS[r].from} уровня`):(CL()>=LANDS[r].from?'открыть':`замок ${LANDS[r].from}`);
+    const key=LANDS[r].n+'|'+hint;
+    if(m.key!==key){m.key=key;m.b.textContent=LANDS[r].n;m.s.textContent=hint;}
+    if(m.e.style.display==='none')m.e.style.display='';
+    const x=Math.round(ax),y=Math.round(ay);
+    if(m.x!==x||m.y!==y){m.x=x;m.y=y;m.e.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;}
+  }
   pops=pops.filter(p=>(p.t+=dt)<1.4);
   for(const p of pops){vg.globalAlpha=Math.min(1,(1.4-p.t)*2.5);p.items.forEach(([res,n],i)=>{const y=p.y-p.t*22-i*14,[a,b]=toScreen(p.x,y),s=SC;vg.drawImage(ICON[res],Math.round(a*DPR-14*s),Math.round(b*DPR-7*s),14*s,14*s);vg.textAlign='left';label(p.x+2,y,n,'#fff6c8');vg.textAlign='center'});vg.globalAlpha=1}
 }
@@ -1959,8 +2008,9 @@ function outlineBox(x,y,w,h,sec){const o=Math.sin(sec*6)>0?1:2;bg.fillStyle='#ff
   for(const[cx,cy,dx,dy]of[[x-o,y-o,1,1],[x+w+o-1,y-o,-1,1],[x-o,y+h+o-1,1,-1],[x+w+o-1,y+h+o-1,-1,-1]]){bg.fillRect(Math.min(cx,cx+dx*(L-1)),cy,L,1);bg.fillRect(cx,Math.min(cy,cy+dy*(L-1)),1,L)}}
 /* закрытые земли скрыты под облаками */
 function drawFog(ox,oy,W,H,sec,vis){
-  for(let r=0;r<9;r++){if(S.lands.includes(r))continue;const x=r%3*16*T,y=(r/3|0)*16*T,s=16*T;if(!vis(x,y,s,s))continue;
-    bg.drawImage(ground.fog[r],x,y);
+  for(let r=0;r<9;r++){if(S.lands.includes(r))continue;const x=r%3*16*T,y=(r/3|0)*16*T,s=16*T;if(!vis(x,y,s,s)||!ground.fog[r])continue;
+    const fx=Math.max(x,ox),fy=Math.max(y,oy),fx1=Math.min(x+s,ox+W),fy1=Math.min(y+s,oy+H);
+    if(fx1>fx&&fy1>fy)bg.drawImage(ground.fog[r],fx-x,fy-y,fx1-fx,fy1-fy,fx,fy,fx1-fx,fy1-fy);
     for(let i=0;i<2;i++){const span_=s-60,cx=x+((hash(r,i,70)*span_+sec*(3+i%3))%span_),cy=y+30+i*(s-110)+Math.sin(sec*.4+i)*3;bg.globalAlpha=.3;bg.drawImage(CLOUD,Math.round(cx),Math.round(cy),84,46);bg.globalAlpha=1}
     const lx=x+s/2-8,ly=y+s/2-30+Math.round(Math.sin(sec*2+r)*1.5);bg.drawImage(ICON.lock,lx,ly,16,16);
   }
@@ -2147,7 +2197,7 @@ function doCollect(a,quiet){
 function collectAll(){let full=false;for(const a of S.b)if(collectable(a))full=doCollect(a,true)||full;beep(880,.06);beep(1180,.1,'square',.07);buzz('medium');if(full)toast('Склад полон: часть добра осталась в зданиях')}
 function hearts(a){const[w,h]=size(a);for(let i=0;i<9;i++)puffs.push({x:a.x*T+8+Math.random()*(w*T-16),y:a.y*T+h*T*.55+Math.random()*12,vx:Math.random()*6-3,vy:-14-Math.random()*10,g:0,life:1.4+Math.random(),age:-Math.random()*.4,heart:true});beep(900,.08,'sine');beep(1200,.12,'sine',.1);buzz()}
 function celebrate(a){const[w,h]=size(a),x=(a.x+w/2)*T,y=(a.y+h/2)*T;for(const c of['#ffe07a','#ff8a6a','#8ad8ff','#b8f07a'])burst(x,y-12,c,9);jingle();buzz('medium')}
-function afterChange(){syncWalkers();updateHud();renderSheet()}
+function afterChange(){syncWalkers();updateHud();renderSheet(true)}
 /* ---------- постановка и перенос ---------- */
 function startPlacing(k,opt={}){
   closeSheet();closeModal();
@@ -2191,7 +2241,7 @@ let sheetSig='';
 let lastRender=0;
 function renderSheet(force){
   if(!sheet||(sheetHeld&&!force))return;
-  if(!force&&!FAST.has(sheet.name)){const n=performance.now();if(n-lastRender<4000)return;}
+  if(!force){const n=performance.now();if(n-lastRender<1500)return;}
   lastRender=performance.now();
   const v=PANELS[sheet.name](sheet.arg,sheet.tab);if(!v)return closeSheet();
   const tabs=el('div','');(v.tabs||[]).forEach((t,i)=>{const b=el('button','',t);b.setAttribute('aria-selected',i===sheet.tab);b.onclick=()=>{beep(500,.04);sheet.tab=i;renderSheet(true);$('sbody').scrollTop=0};tabs.append(b)});
@@ -2511,7 +2561,11 @@ function showTitle(){titleScene();
     $('logo').hidden=true;const sub=t.querySelector('p');if(sub)sub.hidden=true;
     const cv=$('tcv');cv.style.width='100%';cv.style.height='auto';cv.style.top='50%';cv.style.transform='translateY(-50%)';
     b.replaceChildren(btn('go',saveCover,'Сохранить картинку'),el('div','cover-note','Откроется меню «Поделиться»: выбери «Сохранить изображение». Это обложка 640×360 для BotFather.'));
-  }else b.replaceChildren(btn('go',()=>{t.hidden=true;showIntro()},'Начать игру'));
+  }else{
+    const start=btn('go',()=>{if(!ground||!ground.base)return toast('Карта ещё рисуется — секунду');t.hidden=true;showIntro()},'Начать игру');
+    b.replaceChildren(start);
+    if(!ground||!ground.base){start.disabled=true;start.textContent='Загрузка…';const w=setInterval(()=>{if(ground&&ground.base){start.disabled=false;start.textContent='Начать игру';clearInterval(w)}},200)}
+  }
   $('top').hidden=$('bottom').hidden=$('side').hidden=true;document.body.dataset.title=1;
 }
 function leaveTitle(){$('top').hidden=$('bottom').hidden=false;$('side').hidden=false}
@@ -2561,18 +2615,35 @@ $('sheet').addEventListener('pointerdown',()=>sheetHeld=true);
 for(const e of['pointerup','pointercancel'])addEventListener(e,()=>setTimeout(()=>sheetHeld=false,60));
 $('pyes').onclick=confirmPlacing;$('pno').onclick=()=>{beep(400,.04);stopPlacing()};
 if(window.ResizeObserver)new ResizeObserver(resizeView).observe($('app'));else addEventListener('resize',resizeView);
-if(TG){try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes();TG.setHeaderColor&&TG.setHeaderColor('#452a2a');TG.BackButton&&TG.BackButton.onClick&&TG.BackButton.hide()}catch(e){}}
+if(TG){try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes();TG.setHeaderColor&&TG.setHeaderColor('#24324f');TG.setBackgroundColor&&TG.setBackgroundColor('#24324f');if(TG.isVersionAtLeast&&TG.isVersionAtLeast('8.0')&&TG.requestFullscreen)TG.requestFullscreen();TG.BackButton&&TG.BackButton.onClick&&TG.BackButton.hide()}catch(e){}}
+function buildMarks(){
+  const box=$('marks');if(!box)return;box.textContent='';marks.length=0;
+  for(let r=0;r<9;r++){
+    const e=el('div','',el('b',''),el('small',''));
+    e.style.display='none';box.append(e);
+    marks[r]={e,b:e.firstChild,s:e.lastChild,key:'',x:-9999,y:-9999};
+  }
+}
 function boot(){
-  ground=paintGround();
+  buildMarks();resizeView();cam.x=22.5*T;cam.y=22.5*T;clampCam();
   const away=loadedLocal?now()-S.at:0;
-  tickGame();syncWalkers();resizeView();cam.x=22.5*T;cam.y=22.5*T;clampCam();updateHud();
+  tickGame();updateHud();
   if(COVER||!S.intro)showTitle();else if(away>180000&&!COVER)welcomeBack(away);
   if(!COVER)handleReports();
+  /* землю рисуем кусками по 14 мс, чтобы стартовый экран и прокрутка не замирали */
+  let g=null;
+  const paint=()=>{
+    if(!g)g=paintGround();
+    g.step(14);
+    if(g.done){ground=g;syncWalkers();updateHud();}
+    else setTimeout(paint,0);
+  };
+  setTimeout(paint,0);
   cloudRead(d=>{
     if(d&&d.t>localT&&d.t>S.t-1&&!COVER){S=d;heroStop();herds.clear();stopPlacing();closeSheet();closeModal();walkers=[];hudKey=questKey='';const away=now()-S.at;tickGame();syncWalkers();updateHud();save();if(away>180000&&S.intro)welcomeBack(away);else if(!S.intro)showIntro()}
     else if(localT)save();
   });
-  let lastDraw=0;(function loop(t){requestAnimationFrame(loop);if(document.hidden)return;t=t||0;const gap=sheet&&sheet.name!=='b'?Math.max(60,PERF.gap[PERF.level]):PERF.gap[PERF.level];if(t-lastDraw<gap-3)return;lastDraw=t;const a=performance.now();frame(t);perfTick(performance.now()-a)})(performance.now());
+  let lastDraw=0;(function loop(t){requestAnimationFrame(loop);if(document.hidden)return;t=t||0;const base=PERF.gap[PERF.level],gap=sheet&&sheet.name!=='b'?Math.max(60,base):base;if(t-lastDraw<gap)return;lastDraw=t;const a=performance.now();frame(t);perfTick(performance.now()-a)})(performance.now());
   setInterval(uiTick,1000);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();flushCloud()}else uiTick()});
   addEventListener('pagehide',()=>{persist();flushCloud()});
