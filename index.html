@@ -983,7 +983,7 @@ const lacking=c=>Object.entries(c).filter(([r,v])=>S.res[r]<v).map(([r,v])=>[r,M
 function pending(a){let n=0;for(const k in a.s)n+=Math.floor(a.s[k]);return n}
 /* значок «пора собрать»: накоплено заметно */
 function collectable(a){const n=performance.now();if(a._ct&&n-a._ct<400)return a._cv;a._ct=n;a._cv=collectable_(a);return a._cv}
-function collectable_(a){const r=rateOf(a);for(const k in r){if(k==='sci')continue;if(Math.floor(a.s[k]||0)>=Math.max(3,r[k]/30))return k}return null}
+function collectable_(a){const r=rateOf(a);for(const k in r){if(k==='sci')continue;if(Math.floor(a.s[k]||0)>=Math.max(8,r[k]/2))return k}return null}
 function collect(a){
   settle(now());const got={};let full=false;
   /* собираем даже сверх запаса: иначе значки висят и кнопка «Собрать всё» не гаснет */
@@ -1920,7 +1920,6 @@ function bubble(x,y,icon,kind,ref,bob){
 function frame(t){
   const dt=Math.max(0,Math.min(.1,(t-lastT)/1000||.016));lastT=t;
   if(!ground||!ground.base||view.width<4)return;
-  if(!pointers.size&&cam.z*DPR>=1&&performance.now()-zoomT>260){const target=Math.max(MINZ,Math.round(cam.z*DPR)/DPR);if(Math.abs(cam.z-target)>.006){const z=cam.z+(target-cam.z)*Math.min(1,dt*10);setZoom(Math.abs(z-target)<.02?target:z,null,null,false)}}
   if(!$('title').hidden){cam.x=23.5*T+Math.sin(t/8000)*90;cam.y=24*T+Math.cos(t/11000)*40;clampCam()}
   else if(cam.tx!=null){const k=Math.min(1,dt*7);cam.x+=(cam.tx-cam.x)*k;cam.y+=(cam.ty-cam.y)*k;if(Math.hypot(cam.tx-cam.x,cam.ty-cam.y)<1)cam.tx=null;clampCam()}
   else if(!pointers.size&&(Math.abs(cam.vx)>2||Math.abs(cam.vy)>2)){cam.x+=cam.vx*dt;cam.y+=cam.vy*dt;cam.vx*=Math.pow(.02,dt);cam.vy*=Math.pow(.02,dt);clampCam()}
