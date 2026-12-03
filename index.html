@@ -826,14 +826,14 @@ const LANDS=[
 const ADVISOR='Советник Тихон';
 /* дальние земли: пока закрыты, подписаны «Скоро» и прикрыты тенью; туда надо будет плыть на ладье */
 const SOON=[
-  {n:'Дальние земли',x:384,y:-120},
-  {n:'Туманный остров',x:-120,y:384},
-  {n:'Острова дракона',x:384,y:900},
-  {n:'Закатный мыс',x:890,y:384},
+  {n:'Дальние земли',x:294,y:812},
+  {n:'Острова дракона',x:474,y:806},
+  {n:'Туманный остров',x:384,y:-262},
+  {n:'Закатный мыс',x:-262,y:384},
 ];
 const soonCache={};
 function soonSprite(i){if(soonCache[i])return soonCache[i];
-  const s=SOON[i],w=104,h=64,p=new Pix(w,h);
+  const s=SOON[i],w=76,h=48,p=new Pix(w,h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const dx=(x-w/2)/(w*.44),dy=(y-h*.6)/(h*.36),d=Math.sqrt(dx*dx+dy*dy)+(noise(x/11,y/11,i+7)-.5)*.3;
     if(d<1){const l=Math.max(0,Math.min(4,(1-d)*7+(noise(x/8,y/8,i+9)-.5)*2)),c=['#173256','#1c3d68','#23496f','#2c5680','#3a6a93'][l|0];p.px(x,y,c)}
@@ -1772,7 +1772,7 @@ const ZOOMS=[.5,1,1.35,1.7,2,2.5,3,3.6];
 function resizeView(){
   const r=view.getBoundingClientRect();if(!r.width)return;
   DPR=Math.min(PERF.dpr[PERF.level],window.devicePixelRatio||1);VW=r.width;VH=r.height;SW=VW*DPR;SH=VH*DPR;
-  MINZ=Math.max(VW,VH)/(WS*1.3);/* на самом дальнем видно королевство и широкое море вокруг, стык не виден */
+  MINZ=Math.max(VW,VH)/(WS*1.6);/* на самом дальнем видно королевство и широкое море вокруг, стык не виден */
   view.width=Math.round(VW*DPR);view.height=Math.round(VH*DPR);applyZoom();
 }
 let BW=8,BH=8,zoomT=0,MINZ=.8;const MAXS=7;
