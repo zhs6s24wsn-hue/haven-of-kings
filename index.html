@@ -147,6 +147,7 @@ h3{font-size:15px;margin-top:3px}
 #logo span:last-child{color:#fff3c8;font-size:.84em}
 #title p{font-size:17px;text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
 #tbtns{display:flex;flex-direction:column;gap:10px;width:min(260px,100%);margin-top:auto}
+#tbtns .cover-note{color:#fff3c8;text-align:center;font-size:13px;line-height:1.4;padding:0 8px}
 #tbtns .btn{font-size:18px;min-height:52px}
 #point{position:absolute;z-index:6;pointer-events:none;font-size:30px;filter:drop-shadow(0 2px 0 var(--ink));animation:hop .8s steps(3) infinite}
 
@@ -816,6 +817,8 @@ const shopTab=k=>B[k]?TAB_CAT.indexOf(B[k].cat):5;
 /* ---------- сохранение: память телефона и облако Telegram ---------- */
 const $=id=>document.getElementById(id);
 const TG=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.platform!=='unknown'?window.Telegram.WebApp:null;
+/* обложка для бота: открой адрес с #cover — получится картинка 640×360, её сохраняют долгим нажатием */
+const COVER=location.hash==='#cover';
 const KEY='tikhiy-korolevstvo-v1';
 const now=()=>Date.now();
 /* здание: {i номер,k вид,x,y,l уровень,s накоплено,u конец стройки,d длительность стройки} */
@@ -2429,7 +2432,8 @@ function showHelp(){
 }
 let titleRun=0;
 function titleScene(){
-  const cv=$('tcv'),vw=innerWidth,vh=innerHeight,sc=Math.max(3,Math.round(vw/130)),W=Math.ceil(vw/sc),H=Math.ceil(vh/sc);
+  const cv=$('tcv'),vw=innerWidth,vh=innerHeight,sc=Math.max(3,Math.round(vw/130));let W=Math.ceil(vw/sc),H=Math.ceil(vh/sc);
+  if(COVER){W=640;H=360}
   cv.width=W;cv.height=H;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
   const hz=Math.round(H*.58),wy=Math.round(H*.74);
   const sky=mk(W,H),sg=sky.getContext('2d');
@@ -2469,11 +2473,26 @@ function titleScene(){
     g.drawImage(land,0,0);
     g.fillStyle='rgba(255,224,170,.35)';for(let i=0;i<9;i++){const y=wy+5+i*((H-wy-6)/9)|0,x=((i*37+t*6*(i%2?1:-1))%W+W)%W;g.fillRect(x,y,4+i,1)}
     for(const[x,y,ph]of flies){const a=.5+.5*Math.sin(t*2+ph),fx=x+Math.sin(t*.7+ph)*5,fy=y+Math.cos(t*.9+ph)*4;g.fillStyle=`rgba(255,240,120,${a})`;g.fillRect(fx|0,fy|0,1,1);g.fillStyle=`rgba(255,240,120,${a*.25})`;g.fillRect((fx|0)-1,fy|0,3,1);g.fillRect(fx|0,(fy|0)-1,1,3)}
+    if(COVER){
+      g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+      const fs=Math.round(W*.105);
+      g.font=`700 ${fs}px 'Rubik','Segoe UI',system-ui,sans-serif`;
+      g.lineWidth=Math.max(4,fs*.16);g.strokeStyle='#241a26';
+      g.strokeText('Haven',W/2,H*.15);g.fillStyle='#f4c83e';g.fillText('Haven',W/2,H*.15);
+      g.strokeText('of Kings',W/2,H*.31);g.fillStyle='#fff3c8';g.fillText('of Kings',W/2,H*.31);
+      const ss=Math.round(fs*.32);g.font=`500 ${ss}px 'Rubik','Segoe UI',system-ui,sans-serif`;g.lineWidth=Math.max(3,ss*.3);
+      g.strokeText('Построй королевство с нуля',W/2,H*.43);g.fillStyle='#ffffff';g.fillText('Построй королевство с нуля',W/2,H*.43);
+    }
   };
   cancelAnimationFrame(titleRun);titleRun=requestAnimationFrame(draw);
 }
 function showTitle(){titleScene();
-  const t=$('title'),b=$('tbtns');t.hidden=false;b.replaceChildren(btn('go',()=>{t.hidden=true;showIntro()},'Начать игру'));
+  const t=$('title'),b=$('tbtns');t.hidden=false;
+  if(COVER){
+    $('logo').hidden=true;const sub=t.querySelector('p');if(sub)sub.hidden=true;
+    const cv=$('tcv');cv.style.width='100%';cv.style.height='auto';cv.style.top='50%';cv.style.transform='translateY(-50%)';
+    b.replaceChildren(el('div','cover-note','Удерживайте картинку и выберите «Сохранить изображение» — это обложка 640×360 для BotFather.'));
+  }else b.replaceChildren(btn('go',()=>{t.hidden=true;showIntro()},'Начать игру'));
   $('top').hidden=$('bottom').hidden=$('side').hidden=true;document.body.dataset.title=1;
 }
 function leaveTitle(){$('top').hidden=$('bottom').hidden=false;$('side').hidden=false}
@@ -2507,7 +2526,7 @@ function uiTick(){
   if(document.hidden)return;
   const t=now(),away=t-lastTick;lastTick=t;
   const r=tickGame();
-  if(away>180000&&S.intro&&$('modal').hidden){stopPlacing();closeSheet();welcomeBack(away)}
+  if(away>180000&&S.intro&&!COVER&&$('modal').hidden){stopPlacing();closeSheet();welcomeBack(away)}
   if(S.fest>t){const b=S.b[Math.random()*S.b.length|0];if(b&&B[b.k])for(const c of['#ff6a5a','#ffd84a','#6ad0ff','#9cf06a'])burst((b.x+B[b.k].w/2)*T+Math.random()*10-5,b.y*T,c,4)}
   handleReports();updateHud();renderSheet();
   if(r.guest&&S.intro)toast('К воротам пришёл гость');
@@ -2528,10 +2547,10 @@ function boot(){
   ground=paintGround();
   const away=loadedLocal?now()-S.at:0;
   tickGame();syncWalkers();resizeView();cam.x=22.5*T;cam.y=22.5*T;clampCam();updateHud();
-  if(!S.intro)showTitle();else if(away>180000)welcomeBack(away);
-  handleReports();
+  if(COVER||!S.intro)showTitle();else if(away>180000&&!COVER)welcomeBack(away);
+  if(!COVER)handleReports();
   cloudRead(d=>{
-    if(d&&d.t>localT&&d.t>S.t-1){S=d;heroStop();herds.clear();stopPlacing();closeSheet();closeModal();walkers=[];hudKey=questKey='';const away=now()-S.at;tickGame();syncWalkers();updateHud();save();if(away>180000&&S.intro)welcomeBack(away);else if(!S.intro)showIntro()}
+    if(d&&d.t>localT&&d.t>S.t-1&&!COVER){S=d;heroStop();herds.clear();stopPlacing();closeSheet();closeModal();walkers=[];hudKey=questKey='';const away=now()-S.at;tickGame();syncWalkers();updateHud();save();if(away>180000&&S.intro)welcomeBack(away);else if(!S.intro)showIntro()}
     else if(localT)save();
   });
   let lastDraw=0;(function loop(t){requestAnimationFrame(loop);if(document.hidden)return;t=t||0;const gap=sheet&&sheet.name!=='b'?Math.max(60,PERF.gap[PERF.level]):PERF.gap[PERF.level];if(t-lastDraw<gap-3)return;lastDraw=t;const a=performance.now();frame(t);perfTick(performance.now()-a)})(performance.now());
