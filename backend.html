@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Друзья и профиль — Haven of Kings</title>
+<title>Друзья по @username — Haven of Kings</title>
 <style>
 :root{
   --ink:#241a26; --wood:#6a3f31; --wood-dk:#452a2a; --wood-lt:#a1673a; --paper:#f4e3bd; --paper-2:#e6cd9c; --paper-lt:#fff4d8;
@@ -32,89 +32,92 @@ a.lnk{color:#263669;font-weight:700}
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><h1>Друзья и профиль</h1><a href="./">← В игру</a></div>
+  <div class="top"><h1>Друзья по @username</h1><a href="./">← В игру</a></div>
 
   <div class="card">
-    <b>Что нужно от сервера</b>
-    <p>Профиль, добавление в друзья и подписка на чужие королевства — это общие данные между игроками.
-      В игре сейчас один <code>index.html</code>, GitHub Pages отдаёт только файлы и серверный код не запускает.
-      Поэтому для друзей нужен отдельный сервис с хранилищем.</p>
+    <p>В игре друзей добавляют по <b>@username</b> в Telegram: найти, «Добавить» — и его королевство
+      в списке, с замком, днями правления, землями и войском. Скриншоты для этого больше не нужны.</p>
+    <p><small class="muted">Для этого нужен бесплатный проект Supabase — хранилище общих данных между игроками.
+      GitHub Pages отдаёт только файлы и серверный код не запускает, поэтому нужен внешний сервис.</small></p>
   </div>
 
-  <h2>Вариант 1. Supabase (для живых подписок)</h2>
+  <h2>Что уже готово в репозитории</h2>
   <div class="card">
-    <ol>
-      <li>Регистрация на <a class="lnk" href="https://supabase.com">supabase.com</a> → <b>New project</b>.</li>
-      <li>В SQL Editor создать таблицы профилей и подписок.</li>
-      <li>Edge Function <code>tg</code> проверяет <code>initData</code> ключом бота и пишет профиль в базу.</li>
-      <li>В игре при старте — один вызов функции, при изменениях — «снимок» не чаще раза в минуту.</li>
-    </ol>
-    <p><small class="muted">Ключ бота — только в секретах функции, никогда в <code>index.html</code>: по нему можно угнать бота.</small></p>
-    <h3>Схема базы</h3>
-    <pre>create table profiles(
-  id bigint primary key,          -- Telegram user id
-  name text,
-  castle smallint default 1,
-  days int default 1,
-  lands smallint default 0,
-  army int default 0,
-  mood smallint default 67,
-  updated_at timestamptz default now()
-);
-
-create table follows(
-  owner bigint references profiles(id) on delete cascade,
-  friend bigint references profiles(id) on delete cascade,
-  primary key(owner,friend)
-);</pre>
-    <h3>Что делает функция</h3>
-    <pre>// supabase/functions/tg/index.ts
-const BOT_TOKEN = Deno.env.get('BOT_TOKEN')!   // только здесь, не в игре
-const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-
-serve(async req => {
-  const { initData, profile } = await req.json()
-  const p = new URLSearchParams(initData)
-  // проверка подписи: secret = HMAC_SHA256("WebAppData", BOT_TOKEN)
-  //                     hash   = HMAC_SHA256(secret, data_check_string)
-  const user = JSON.parse(p.get('user')!)      // { id, first_name, username }
-  await db.from('profiles').upsert({ id: user.id, name: user.first_name, ...profile })
-  return new Response('ok')
-})</pre>
-    <h3>Вызов из игры</h3>
-    <pre>const initData = window.Telegram.WebApp.initData
-fetch('https://&lt;ref&gt;.functions.supabase.co/tg', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ initData })
-})</pre>
-    <p>Плюсы: живые данные и реальные аккаунты. Минусы: отдельный аккаунт на хостинге,
-      проверка подписи нетривиальная, правки в игре.</p>
+    <ul>
+      <li><a class="lnk" href="https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/schema.sql">supabase/schema.sql</a> — таблицы профилей и подписок.</li>
+      <li><a class="lnk" href="https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/functions/game/index.ts">supabase/functions/game/index.ts</a> — функция: проверяет подпись Telegram и ищет/добавляет друзей.</li>
+      <li>В игре: поиск и список друзей в «Профиле», отправка своего королевства на сервер при входе и раз в две минуты.</li>
+    </ul>
   </div>
 
-  <h2>Вариант 2. «Код друга» (без сервера)</h2>
+  <h2>Шаг 1. Проект Supabase</h2>
   <div class="card">
     <ol>
-      <li>Игрок выгружает снимок королевства в короткий код и отправляет другу в Telegram.</li>
-      <li>Друг вставляет код в «Профиль → Добавить друга», игра запоминает снимок на устройстве.</li>
-      <li>Чтобы обновить — снова отправить код.</li>
+      <li><a class="lnk" href="https://supabase.com">supabase.com</a> → <b>New project</b>.</li>
+      <li>Имя любое, регион ближе к игрокам, пароль базы любой.</li>
+      <li>Подождать 1–2 минуты, пока проект создастся.</li>
     </ol>
-    <p>Плюсы: работоспособность сегодня, без аккаунтов и сервера. Минусов ровно два: только снимок, без живых обновлений, и нет общего поиска игроков.</p>
   </div>
 
-  <h2>Что я могу сам</h2>
-  <div class="card warn">
-    <p><b>Могу:</b> схему базы и функции (код), клиентскую часть игры, подключение интеграции (MCP/API) и проверку.</p>
-    <p><b>Не могу:</b> зарегистрировать аккаунт за тебя и ввести бот-токен — это делаешь ты в настройках сервиса, не в игре;
-      включить GitHub Pages.</p>
-  </div>
-
-  <h2>Рекомендация</h2>
+  <h2>Шаг 2. Таблицы</h2>
   <div class="card">
-    <p class="ok">Начать с варианта 2 — «код друга»: делается сегодня, без сервера.
-      Когда понадобятся живые подписки — перейти на Supabase.</p>
-    <p>Скажи в игре, что делаем: «код друга» или сразу сервер — и я начну с первого шага.
-      План лежит в репозитории в <code>backend.md</code>.</p>
+    <ol>
+      <li>Слева <b>SQL Editor</b> → <b>New query</b>.</li>
+      <li>Вставить целиком <code>supabase/schema.sql</code> → <b>Run</b>.</li>
+      <li>В <b>Table Editor</b> появятся <code>profiles</code> и <code>follows</code>.</li>
+    </ol>
+  </div>
+
+  <h2>Шаг 3. Функция game и токен бота</h2>
+  <div class="card">
+    <ol>
+      <li>Слева <b>Edge Functions</b> → <b>Deploy a new function</b> → <b>Via editor</b>.</li>
+      <li>Имя — ровно <code>game</code>: игра стучится в <code>/functions/v1/game</code>.</li>
+      <li>Вставить целиком <code>supabase/functions/game/index.ts</code> → <b>Deploy</b>.</li>
+      <li>В функции <b>Settings → Verify JWT</b> выключить: подпись Telegram функция проверяет сама.</li>
+      <li>Там же <b>Secrets</b> → <b>BOT_TOKEN</b> = токен бота из <code>@BotFather</code>.</li>
+    </ol>
+    <p class="warn"><small class="muted">Токен — того же бота, через которого открывается игра. Другой бот —
+      «Подпись Telegram не совпала». Токен только в секретах функции, в игре его быть не должно.</small></p>
+  </div>
+
+  <h2>Шаг 4. Два значения в игру</h2>
+  <div class="card">
+    <ol>
+      <li>Supabase: <b>Project Settings → API</b> (или <b>API Keys</b>).</li>
+      <li>Скопировать <b>Project URL</b> (<code>https://abcdefgh.supabase.co</code>) и ключ <b>anon public</b>
+        (в новых проектах — <b>publishable</b>).</li>
+      <li>В <code>index.html</code> вписать в строку около 920-й:</li>
+    </ol>
+    <pre>const SUPA={url:'https://abcdefgh.supabase.co',key:'eyJhbGciOi...'};</pre>
+    <ol start="4">
+      <li>Закоммить, запушь, пересобери предпросмотр (Run) — или обнови GitHub Pages.</li>
+    </ol>
+    <p><small class="muted">Ключ <code>anon</code>/<code>publishable</code> публичный: он умеет только вызывать
+      функцию. Читать и писать таблицы им нельзя — политик нет, функция работает через <code>service_role</code>
+      и проверяет подпись Telegram.</small></p>
+  </div>
+
+  <h2>Если что-то не работает</h2>
+  <div class="card">
+    <ul>
+      <li><b>404</b> — функция называется не <code>game</code>, передеплоить с этим именем.</li>
+      <li><b>401</b> — не выключен <b>Verify JWT</b> в настройках функции.</li>
+      <li><b>«Подпись Telegram не совпала»</b> — <code>BOT_TOKEN</code> другого бота.</li>
+      <li><b>«Данные Telegram устарели»</b> — игра открыта в браузере, а не из Telegram.</li>
+      <li><b>«Игрок ещё не заходил в игру»</b> — у друга пока нет профиля: пусть откроет игру и нажмёт
+        «Взяться за дело».</li>
+      <li><b>«Никого не нашли»</b> — проверьте @username, без «@» тоже можно.</li>
+    </ul>
+    <p><small class="muted">Проект на бесплатном тарифе «засыпает» после недели без запросов — первый запрос
+      после паузы будет медленнее. Для игры этого хватает.</small></p>
+  </div>
+
+  <h2>Дальше</h2>
+  <div class="card">
+    <p class="ok">Живые подписки работают: королевства друзей обновляются при открытии профиля и раз в две минуты.</p>
+    <p>Следующее, что можно добавить той же схемой: чужие королевства на карте, подарки друзьям и весть,
+      когда друг обогнал тебя по замку. Полный план — в <code>backend.md</code>.</p>
   </div>
 </div>
 </body>

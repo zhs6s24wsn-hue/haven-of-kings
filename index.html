@@ -104,6 +104,8 @@ b,h2,h3,strong{font-weight:700}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row.end{justify-content:flex-end}
 .row>.btn.wide{flex:1}
+input.field{flex:1;min-width:0;min-height:42px;padding:8px 10px;font:inherit;font-size:15px;font-weight:500;background:var(--paper-lt);color:var(--ink);border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 2px 0 var(--paper-2)}
+input.field::placeholder{color:var(--soft)}
 .bar{height:12px;background:var(--wood-dk);border:2px solid var(--ink);position:relative;flex:none}
 .bar u{display:block;height:100%;background:var(--gold);text-decoration:none}
 .line{display:flex;justify-content:space-between;gap:8px;font-size:15px}
@@ -913,6 +915,45 @@ function save(){
   if(cloud){clearTimeout(cloudTimer);cloudTimer=setTimeout(flushCloud,1500)}
 }
 function flushCloud(){if(!cloudTimer)return;clearTimeout(cloudTimer);cloudTimer=0;cloudWrite()}
+
+/* ---------- друзья через Supabase: два значения из проекта, остальное само ---------- */
+const SUPA={url:'',key:''};
+const FRI={q:'',res:null,list:null,followers:0,err:'',busy:false};
+const supaOk=()=>!!(SUPA.url&&SUPA.key&&TG&&TG.initData&&TG.initData.length>40);
+async function supa(action,data={}){
+  const r=await fetch(SUPA.url.replace(/\/+$/,'')+'/functions/v1/game',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA.key,Authorization:'Bearer '+SUPA.key},body:JSON.stringify({initData:TG.initData,action,...data})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.error)throw new Error(j.error||('Сервер ответил '+r.status));
+  return j;
+}
+function snapshot(){
+  const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user;
+  return {name:u&&u.first_name?u.first_name:'Государь',username:u&&u.username?u.username:'',castle:CL(),days:S.stats.days,lands:S.prov,army:powerOf(armyAll()),mood:happiness(),crowns:Math.floor(S.res.crown)};
+}
+let syncing=false,lastSync=0;
+function syncProfile(force){
+  if(!supaOk()||!S.intro||syncing||(!force&&now()-lastSync<120000))return;
+  syncing=true;lastSync=now();
+  supa('sync',{profile:snapshot()}).then(()=>{syncing=false}).catch(()=>{syncing=false;lastSync=now()-90000});
+}
+function friRefresh(){
+  if(!supaOk())return;
+  FRI.busy=true;FRI.err='';renderSheet(true);
+  supa('list').then(j=>{FRI.list=j.friends||[];FRI.followers=j.followers||0;FRI.busy=false;renderSheet(true)})
+    .catch(e=>{FRI.busy=false;FRI.err=e.message;renderSheet(true)});
+}
+function friFind(){
+  const q=FRI.q.trim();if(!q)return toast('Введите @username друга');
+  FRI.busy=true;FRI.err='';FRI.res=null;renderSheet(true);
+  supa('search',{q}).then(j=>{FRI.busy=false;FRI.res=j.profile||null;if(!j.profile)FRI.err='Никого не нашли: проверьте @username';renderSheet(true)})
+    .catch(e=>{FRI.busy=false;FRI.err=e.message;renderSheet(true)});
+}
+function friAdd(id){
+  supa('add',{id}).then(()=>{FRI.res=null;FRI.q='';toast('Добавлен в друзья');friRefresh();syncProfile(true)}).catch(e=>toast(e.message));
+}
+function friRemove(id){
+  supa('remove',{id}).then(()=>{toast('Убран из друзей');friRefresh()}).catch(e=>toast(e.message));
+}
 
 /* ---------- хозяйство: выработка, стройка, наука, войско, походы ---------- */
 const HOUR=3600000;
@@ -2295,12 +2336,14 @@ function confirmPlacing(){
 /* ---------- выезжающие окна ---------- */
 let sheet=null,sheetHeld=false;
 const FAST=new Set(['b','works','war','trade']);
-function openSheet(name,arg,tab){stopPlacing();if(!(name==='b'||name==='deco'||name==='wild'))selected=null;sheet={name,arg,tab:tab??(sheet&&sheet.name===name?sheet.tab:0)};$('sheet').hidden=false;renderSheet(true);$('sbody').scrollTop=0}
+function openSheet(name,arg,tab){stopPlacing();if(!(name==='b'||name==='deco'||name==='wild'))selected=null;sheet={name,arg,tab:tab??(sheet&&sheet.name===name?sheet.tab:0)};$('sheet').hidden=false;renderSheet(true);$('sbody').scrollTop=0;if(name==='profile'&&supaOk())friRefresh()}
 function closeSheet(){sheet=null;selected=null;$('sheet').hidden=true}
 let sheetSig='';
 let lastRender=0;
 function renderSheet(force){
   if(!sheet||(sheetHeld&&!force))return;
+  /* не перерисовывать, пока в поле ввода набирают @username */
+  const act=document.activeElement;if(!force&&act&&act.tagName==='INPUT'&&$('sbody').contains(act))return;
   if(!force){const n=performance.now();if(n-lastRender<1500)return;}
   lastRender=performance.now();
   const v=PANELS[sheet.name](sheet.arg,sheet.tab);if(!v)return closeSheet();
@@ -2491,9 +2534,31 @@ PANELS.profile=function(){
   const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user,name=u&&u.first_name?u.first_name:'Государь';
   const body=[];
   body.push(card('',el('div','pic',thumb('castle',CL())),el('div','grow',el('b','',name),line('Замок',`${CL()} из 10`),line('Дней правления',String(S.stats.days)),line('Захвачено земель',String(S.prov)),line('Сила войска',String(powerOf(armyAll()))))));
-  body.push(card('col',el('b','','Друзья'),note('Друзей и подписок пока нет: без сервера игра не может видеть чужие королевства.'),
-    btn('go',()=>{location.href='backend.html'},'Как подключить сервер')));
-  if(u&&u.username)body.push(note('Ваш Telegram: @'+u.username));
+  const f=card('col',el('b','','Друзья'));
+  if(!supaOk()){
+    f.append(note('Друзей добавляют по @username через сервер: без него игра не видит чужие королевства. Один раз вписать адрес и ключ проекта Supabase — пять минут.'));
+    f.append(btn('go',()=>{location.href='backend.html'},'Как подключить сервер'));
+  }else{
+    f.append(note('Найдите игрока по его @username в Telegram и добавьте в друзья — его королевство появится в списке.'));
+    const input=el('input','field');input.type='text';input.placeholder='@username';input.value=FRI.q;input.autocapitalize='none';input.autocorrect='off';input.spellcheck=false;
+    input.oninput=()=>{FRI.q=input.value};
+    input.onfocus=()=>{sheetHeld=true};
+    input.onblur=()=>{sheetHeld=false};
+    input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.blur();friFind()}};
+    f.append(el('div','row',input,btn(FRI.busy?'':'go',()=>{input.blur();friFind()},FRI.busy?'Ищу…':'Найти')));
+    if(FRI.err)f.append(note(FRI.err));
+    if(FRI.res){const r=FRI.res;
+      f.append(card('',el('div','pic',thumb('castle',r.castle)),el('div','grow',el('b','',r.name),line('@'+(r.username||'—'),''),line('Замок',`${r.castle} из 10`),line('Дней правления',String(r.days)),line('Захвачено земель',String(r.lands)),line('Сила войска',String(r.army)),
+        el('div','row end',r.friend?btn('warn',()=>friRemove(r.id),'Убрать'):btn('go',()=>friAdd(r.id),'Добавить')))));
+    }
+    if(FRI.list)f.append(...FRI.list.map(x=>card('',el('div','pic',thumb('castle',x.castle)),el('div','grow',el('b','',x.name),line('@'+(x.username||'—'),''),line('Замок',`${x.castle} из 10`),line('Дней правления',String(x.days)),line('Захвачено земель',String(x.lands)),line('Сила войска',String(x.army)),
+      el('div','row end',btn('warn',()=>friRemove(x.id),'Убрать'))))));
+    else if(!FRI.busy)f.append(note('Список пуст: найдите друга по @username выше.'));
+    f.append(btn('wide',friRefresh,FRI.busy?'Обновляю…':'Обновить'));
+    f.append(note(`Подписчиков: ${FRI.followers||0}. Данные обновляются, когда вы открываете профиль, и раз в две минуты.`));
+  }
+  body.push(f);
+  if(u&&u.username)body.push(note('Ваш Telegram: @'+u.username+' — по нему вас найдут друзья'));
   body.push(el('div','row',btn('wide',()=>openSheet('realm'),'Королевство'),btn('wide',()=>openSheet('settings'),'Опции')));
   return {title:'Профиль',body};
 };
@@ -2648,7 +2713,7 @@ function showTitle(){titleScene();
 }
 function leaveTitle(){$('top').hidden=$('bottom').hidden=false;$('side').hidden=false}
 function showIntro(){leaveTitle();
-  modal('Ваше королевство',[el('div','art',copyImg(building('castle',1).c,2)),`${ADVISOR}: «Государь, вам достался Haven of Kings — хутор с одним старым домом и горсткой людей. Если взяться с умом, однажды здесь будет великое королевство. Это дело не одного дня».`],[['Взяться за дело','go',()=>{S.intro=true;save();if(giftDue())showGift()}]]);
+  modal('Ваше королевство',[el('div','art',copyImg(building('castle',1).c,2)),`${ADVISOR}: «Государь, вам достался Haven of Kings — хутор с одним старым домом и горсткой людей. Если взяться с умом, однажды здесь будет великое королевство. Это дело не одного дня».`],[['Взяться за дело','go',()=>{S.intro=true;save();syncProfile(true);if(giftDue())showGift()}]]);
 }
 function confirmReset(){modal('Начать заново?',['Всё королевство будет стёрто: здания, войско и достижения. Вернуть их будет нельзя.'],[['Оставить как есть','go',null],['Да, стереть всё','warn',()=>{S=fresh();restart();showTitle()}]])}
 
@@ -2679,7 +2744,7 @@ function uiTick(){
   const r=tickGame();
   if(away>180000&&S.intro&&!COVER&&$('modal').hidden){stopPlacing();closeSheet();welcomeBack(away)}
   if(S.fest>t){const b=S.b[Math.random()*S.b.length|0];if(b&&B[b.k])for(const c of['#ff6a5a','#ffd84a','#6ad0ff','#9cf06a'])burst((b.x+B[b.k].w/2)*T+Math.random()*10-5,b.y*T,c,4)}
-  handleReports();updateHud();renderSheet();
+  handleReports();updateHud();renderSheet();syncProfile();
   if(r.guest&&S.intro)toast('К воротам пришёл гость');
 }
 function restart(){heroStop();herds.clear();stopPlacing();closeSheet();closeModal();walkers=[];hudKey=questKey='';$('resbar').dataset.keys='';tickGame();syncWalkers();updateHud();flyTo(22.5*T,22.5*T);save()}
