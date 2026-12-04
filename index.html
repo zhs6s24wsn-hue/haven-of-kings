@@ -917,9 +917,18 @@ function save(){
 function flushCloud(){if(!cloudTimer)return;clearTimeout(cloudTimer);cloudTimer=0;cloudWrite()}
 
 /* ---------- друзья через Supabase: два значения из проекта, остальное само ---------- */
+/* ---------- сервер друзей: адрес и ключ лежат в supa.json в репозитории ---------- */
 const SUPA={url:'',key:''};
 const SUPA_KEY='tikhiy-supa-v1';
+/* режим разработчика: открой игру с #dev в адресе — игроки этого не видят */
+const DEV=/(^|[#&?])dev\b/.test(location.hash+location.search);
 try{const v=JSON.parse(localStorage.getItem(SUPA_KEY)||'null');if(v&&v.url)SUPA.url=v.url;if(v&&v.key)SUPA.key=v.key}catch(e){}
+fetch('supa.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{
+  if(!v)return;
+  if(v.url&&!SUPA.url)SUPA.url=String(v.url).trim().replace(/\/+$/,'');
+  if(v.key&&!SUPA.key)SUPA.key=String(v.key).trim();
+  if(supaOk()&&sheet&&sheet.name==='profile')renderSheet(true);
+}).catch(()=>{});
 function saveSupa(url,key){
   url=String(url||'').trim().replace(/\/+$/,'');if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
   key=String(key||'').trim();
@@ -2518,13 +2527,15 @@ const PANELS={
  },
  settings(){
   const body=[];
+  if(DEV){
   const su=el('input','field');su.type='url';su.placeholder='https://<ref>.supabase.co';su.value=SUPA.url;su.autocapitalize='none';su.autocorrect='off';su.spellcheck=false;
   const sk=el('input','field');sk.type='text';sk.placeholder='ключ anon public / publishable';sk.value=SUPA.key;sk.autocapitalize='none';sk.autocorrect='off';sk.spellcheck=false;
   body.push(card('col',el('b','','Сервер друзей'),
     note(SUPA.url&&SUPA.key?'Подключено — друзья ищутся по @username в «Профиле».':'Впишите два значения из Supabase → Project Settings → API: Project URL и ключ anon public (в новых проектах — publishable).'),
     el('div','row',su),el('div','row',sk),
-    el('div','row',btn('go',()=>{const u=su.value.trim(),k=sk.value.trim();if(!u||!k){toast('Нужны оба поля: адрес и ключ');return}saveSupa(u,k);toast('Сервер сохранён');syncProfile(true);renderSheet(true)},
+    el('div','row',btn('go',()=>{const u=su.value.trim(),k=sk.value.trim();if(!u||!k){toast('Нужны оба поля: адрес и ключ');return}saveSupa(u,k);toast('Сервер сохранён на этом телефоне');syncProfile(true);renderSheet(true)},
       'Сохранить'),btn('wide',()=>{location.href='backend.html'},'Подробно'))));
+  }
   body.push(card('col',el('b','','Игра'),
     el('div','row',btn('wide',()=>{S.snd=!S.snd;if(!S.snd)rainSound(false);save();renderSheet(true);beep(700,.08)},`Звуки: ${S.snd?'вкл':'выкл'}`),btn('wide',()=>{S.music=!S.music;S.music?musicStart():musicStop();save();renderSheet(true)},`Музыка: ${S.music?'вкл':'выкл'}`))));
   body.push(card('col',el('b','','Мир'),
@@ -2547,17 +2558,23 @@ PANELS.heroes=function(){
     body.push(card(own?'':locked?'off':'',el('div','pic',copyImg(heroFrame(id),4)),right))}
   return {title:'Герои',body};
 };
-PANELS.profile=function(){
+PANELS.profile=function(_,tab=0){
   const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user,name=u&&u.first_name?u.first_name:'Государь';
-  const body=[];
-  body.push(card('',el('div','pic',thumb('castle',CL())),el('div','grow',el('b','',name),line('Замок',`${CL()} из 10`),line('Дней правления',String(S.stats.days)),line('Захвачено земель',String(S.prov)),line('Сила войска',String(powerOf(armyAll()))))));
-  const f=card('col',el('b','','Друзья')),why=supaWhy();
+  const why=supaWhy(),can=DEV||!why,body=[];
+  const me=[card('',el('div','pic',thumb('castle',CL())),el('div','grow',el('b','',name),line('Замок',`${CL()} из 10`),line('Дней правления',String(S.stats.days)),line('Захвачено земель',String(S.prov)),line('Сила войска',String(powerOf(armyAll()))))))];
+  if(u&&u.username)me.push(note('Ваш Telegram: @'+u.username+' — по нему вас найдут друзья'));
+  me.push(el('div','row',btn('wide',()=>openSheet('realm'),'Королевство'),btn('wide',()=>openSheet('settings'),'Опции')));
+  if(DEV)me.push(note('Режим разработчика: виден только при открытии игры с #dev в адресе, игроки этого не видят.'));
+  if(!can)return {title:'Профиль',body:me};
+  if(tab===1)return {title:'Профиль',tabs:['Друзья','Я'],body:me};
+  /* вкладка «Друзья» */
+  const f=card('col',el('b','','Друзья'));
   if(why==='telegram'){
-    f.append(note('Друзья включаются, когда игра открыта из Telegram: сейчас страница открыта в браузере, и сервер не знает, кто вы. Откройте игру из чата с ботом — кнопка «Играть» внизу.'));
-    f.append(btn('go',()=>{location.href='telegram.html'},'Как открыть игру в Telegram'));
+    f.append(note('Друзья видны, когда игра открыта из Telegram: сейчас это браузер, и сервер не знает, кто вы. Открой игру из чата с ботом — кнопка «Играть» внизу.'));
+    if(DEV)f.append(btn('go',()=>{location.href='telegram.html'},'Как открыть в Telegram'));
   }else if(why){
-    f.append(note('Друзей добавляют по @username через сервер Supabase: без него игра не видит чужие королевства. Один раз вписать адрес и ключ проекта — пять минут.'));
-    f.append(el('div','row',btn('go',()=>openSheet('settings'),'Вписать адрес и ключ'),btn('wide',()=>{location.href='backend.html'},'Как подключить')));
+    f.append(note(DEV?'Сервер друзей не настроен: впиши адрес и ключ в supa.json или в «Опции».':'Скоро: друзья по @username из Telegram.'));
+    if(DEV)f.append(el('div','row',btn('go',()=>openSheet('settings'),'Адрес и ключ'),btn('wide',()=>{location.href='backend.html'},'Инструкция')));
   }else{
     f.append(note('Найдите игрока по его @username в Telegram и добавьте в друзья — его королевство появится в списке.'));
     const input=el('input','field');input.type='text';input.placeholder='@username';input.value=FRI.q;input.autocapitalize='none';input.autocorrect='off';input.spellcheck=false;
@@ -2578,9 +2595,8 @@ PANELS.profile=function(){
     f.append(note(`Подписчиков: ${FRI.followers||0}. Данные обновляются, когда вы открываете профиль, и раз в две минуты.`));
   }
   body.push(f);
-  if(u&&u.username)body.push(note('Ваш Telegram: @'+u.username+' — по нему вас найдут друзья'));
-  body.push(el('div','row',btn('wide',()=>openSheet('realm'),'Королевство'),btn('wide',()=>openSheet('settings'),'Опции')));
-  return {title:'Профиль',body};
+  if(DEV)body.push(note('Режим разработчика: настройка сервера видна только с #dev в адресе.'));
+  return {title:'Профиль',tabs:['Друзья','Я'],body};
 };
 function goQuest(){
   const g=questGo();closeSheet();

@@ -89,19 +89,25 @@ a.lnk{color:#263669;font-weight:700}
       «Подпись Telegram не совпала». Токен только в секретах проекта, в игре его быть не должно.</small></p>
   </div>
 
-  <h2>Шаг 4. Два значения в игру</h2>
+  <h2>Шаг 4. Адрес и ключ сервера (один раз, для всех)</h2>
   <div class="card">
-    <p>Вписываются прямо в игре, без редактора кода и пуша:</p>
     <ol>
-      <li>Supabase: <b>Project Settings → API</b> (или <b>API Keys</b>).</li>
-      <li>Скопировать <b>Project URL</b> (<code>https://abcdefgh.supabase.co</code>) и ключ <b>anon public</b>
-        (в новых проектах — <b>publishable</b>).</li>
-      <li>В игре: <b>Опции</b> → карточка <b>«Сервер друзей»</b> → адрес в первое поле, ключ во второе → <b>Сохранить</b>.</li>
-      <li><b>Профиль</b> → в «Друзьях» уже строка <code>@username</code> и кнопка «Найти».</li>
+      <li>Supabase: <b>Project Settings → API Keys</b> → скопировать <b>Publishable key</b>
+        (вся строка <code>sb_publishable_…</code>). <b>Secret key</b> никуда не копировать.</li>
+      <li>Адрес проекта — <code>https://&lt;ref&gt;.supabase.co</code>, где <code>&lt;ref&gt;</code> — кусок
+        адреса между <code>/project/</code> и <code>/settings</code>.</li>
+      <li>В репозитории открыть файл <code>supa.json</code> → карандаш (<b>Edit</b>) → вписать в кавычки:</li>
     </ol>
-    <p><small class="muted">Значения запоминаются на телефоне: вписывать нужно один раз. Ключ
-      <code>anon</code>/<code>publishable</code> публичный — он умеет только вызывать функцию. Читать и писать
-      таблицы им нельзя: политик нет, функция работает через <code>service_role</code> и проверяет подпись Telegram.</small></p>
+    <pre>{
+  "url": "https://&lt;ref&gt;.supabase.co",
+  "key": "sb_publishable_…"
+}</pre>
+    <ol start="4">
+      <li><b>Commit changes</b>. Через минуту в игре: <b>Профиль</b> → вкладка <b>«Друзья»</b> с поиском по @username.</li>
+    </ol>
+    <p><small class="muted">Проверка до коммита: открой игру с <code>#dev</code> в конце адреса →
+      <b>Опции</b> → «Сервер друзей» → два значения → Сохранить (только на твоём телефоне).
+      Игроки этого экрана не видят: у них просто вкладка «Друзья».</small></p>
   </div>
 
   <h2>Если что-то не работает</h2>
