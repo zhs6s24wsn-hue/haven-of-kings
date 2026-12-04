@@ -33,10 +33,9 @@
 2. Репозиторий `zhs6s24wsn-hue/haven-of-kings`, **Working directory** — `.` (точка: папка `supabase/` лежит в корне).
 3. Включи **Deploy to production** — тогда пуш в `main` уходит прямо в этот проект.
    Автоматическое ветвление (Preview Branches) можно не включать: оно нужно только для проверок в PR.
-4. Проверь в `supabase/config.toml`, что вместо `<project-ref>` стоит **Reference ID** твоего проекта
-   (Project Settings → General → Reference ID — он же в адресе проекта после `/project/`).
-5. Закоммить и запушь в `main`. Через 1–2 минуты в **Table Editor** появятся `profiles` и `follows`,
-   а в **Edge Functions** — функция `game`.
+4. Закоммить и запушь в `main`. Через 1–2 минуты в **Table Editor** появятся `profiles` и `follows`,
+   а в **Edge Functions** — функция `game`. Вписывать в `supabase/config.toml` ничего не нужно: он уже готов
+   (имя функции и `verify_jwt = false`).
 
 Если автодеплой не сработал — запасной путь в конце страницы.
 

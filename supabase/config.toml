@@ -1,12 +1,8 @@
 # Supabase подхватывает этот файл при пуше в подключённый репозиторий
-# (Dashboard → Project Settings → Integrations → GitHub). Тогда таблицы и функция
-# деплоятся сами, без ручного SQL Editor и ручного деплоя функции.
+# (Dashboard → Project Settings → Integrations → GitHub).
 #
-# Замени <project-ref> на Reference ID проекта (Project Settings → General → Reference ID;
-# он же в адресе проекта после /project/). Без этого шаг настройки пропускается.
+# Здесь только имя функции и выключенная проверка JWT: подпись Telegram функция
+# проверяет сама. Ничего вписывать не нужно — файл уже готов.
 
 [functions.game]
 verify_jwt = false
-
-[remotes.production]
-project_id = "<project-ref>"
