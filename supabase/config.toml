@@ -1,0 +1,12 @@
+# Supabase подхватывает этот файл при пуше в подключённый репозиторий
+# (Dashboard → Project Settings → Integrations → GitHub). Тогда таблицы и функция
+# деплоятся сами, без ручного SQL Editor и ручного деплоя функции.
+#
+# Замени <project-ref> на Reference ID проекта (Project Settings → General → Reference ID;
+# он же в адресе проекта после /project/). Без этого шаг настройки пропускается.
+
+[functions.game]
+verify_jwt = false
+
+[remotes.production]
+project_id = "<project-ref>"

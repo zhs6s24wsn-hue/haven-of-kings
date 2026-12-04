@@ -44,8 +44,9 @@ a.lnk{color:#263669;font-weight:700}
   <h2>Что уже готово в репозитории</h2>
   <div class="card">
     <ul>
-      <li><a class="lnk" href="https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/schema.sql">supabase/schema.sql</a> — таблицы профилей и подписок.</li>
+      <li><a class="lnk" href="https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/migrations/20260101000000_profiles.sql">supabase/migrations/…_profiles.sql</a> — таблицы профилей и подписок.</li>
       <li><a class="lnk" href="https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/functions/game/index.ts">supabase/functions/game/index.ts</a> — функция: проверяет подпись Telegram и ищет/добавляет друзей.</li>
+      <li><a class="lnk" href="https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/config.toml">supabase/config.toml</a> — настройки деплоя: имя функции и выключенная проверка JWT.</li>
       <li>В игре: поиск и список друзей в «Профиле», отправка своего королевства на сервер при входе и раз в две минуты — поиск и список появятся, как только вписаны адрес и ключ (шаг 4).</li>
     </ul>
   </div>
@@ -59,26 +60,33 @@ a.lnk{color:#263669;font-weight:700}
     </ol>
   </div>
 
-  <h2>Шаг 2. Таблицы</h2>
+  <h2>Шаг 2. Подключить репозиторий (GitHub-интеграция)</h2>
   <div class="card">
+    <p class="ok">Ты её уже подключил — это то, что нужно: при пуше Supabase сам применит миграции
+      и задеплоит функцию из репозитория. Руками вставлять код больше не нужно.</p>
     <ol>
-      <li>Слева <b>SQL Editor</b> → <b>New query</b>.</li>
-      <li>Вставить целиком <code>supabase/schema.sql</code> → <b>Run</b>.</li>
-      <li>В <b>Table Editor</b> появятся <code>profiles</code> и <code>follows</code>.</li>
+      <li><b>Project Settings → Integrations → GitHub Integration</b>.</li>
+      <li>Репозиторий <code>zhs6s24wsn-hue/haven-of-kings</code>, <b>Working directory</b> — <code>.</code>
+        (точка: папка <code>supabase/</code> лежит в корне).</li>
+      <li>Включить <b>Deploy to production</b> — тогда пуш в <code>main</code> уходит прямо в проект.
+        Автоматическое ветвление можно не включать: оно только для проверок в PR.</li>
+      <li>В <code>supabase/config.toml</code> вместо <code>&lt;project-ref&gt;</code> вписать
+        <b>Reference ID</b> проекта (Project Settings → General → Reference ID; он же в адресе после
+        <code>/project/</code>).</li>
+      <li>Закоммить и запушь в <code>main</code>. Через 1–2 минуты в <b>Table Editor</b> появятся
+        <code>profiles</code> и <code>follows</code>, а в <b>Edge Functions</b> — функция <code>game</code>.</li>
     </ol>
+    <p><small class="muted">Не появилось — запасной путь без интеграции в конце страницы.</small></p>
   </div>
 
-  <h2>Шаг 3. Функция game и токен бота</h2>
+  <h2>Шаг 3. Токен бота</h2>
   <div class="card">
     <ol>
-      <li>Слева <b>Edge Functions</b> → <b>Deploy a new function</b> → <b>Via editor</b>.</li>
-      <li>Имя — ровно <code>game</code>: игра стучится в <code>/functions/v1/game</code>.</li>
-      <li>Вставить целиком <code>supabase/functions/game/index.ts</code> → <b>Deploy</b>.</li>
-      <li>В функции <b>Settings → Verify JWT</b> выключить: подпись Telegram функция проверяет сама.</li>
-      <li>Там же <b>Secrets</b> → <b>BOT_TOKEN</b> = токен бота из <code>@BotFather</code>.</li>
+      <li><b>Edge Functions → Secrets</b> (или Project Settings → Edge Functions → Secrets).</li>
+      <li><b>Add new secret</b>: имя <code>BOT_TOKEN</code>, значение — токен бота из <code>@BotFather</code>.</li>
     </ol>
     <p class="warn"><small class="muted">Токен — того же бота, через которого открывается игра. Другой бот —
-      «Подпись Telegram не совпала». Токен только в секретах функции, в игре его быть не должно.</small></p>
+      «Подпись Telegram не совпала». Токен только в секретах проекта, в игре его быть не должно.</small></p>
   </div>
 
   <h2>Шаг 4. Два значения в игру</h2>
@@ -98,6 +106,18 @@ a.lnk{color:#263669;font-weight:700}
       и проверяет подпись Telegram.</small></p>
   </div>
 
+  <h2>Запасной путь: без GitHub-интеграции</h2>
+  <div class="card">
+    <ol>
+      <li><b>SQL Editor → New query</b> → вставить целиком
+        <code>supabase/migrations/20260101000000_profiles.sql</code> → <b>Run</b>.</li>
+      <li><b>Edge Functions → Deploy a new function → Via editor</b>, имя ровно <code>game</code>,
+        вставить целиком <code>supabase/functions/game/index.ts</code> → <b>Deploy</b>.</li>
+      <li>В функции <b>Settings → Verify JWT</b> выключить, если <code>config.toml</code> не применялся.</li>
+      <li>Секрет <code>BOT_TOKEN</code> — как в шаге 3.</li>
+    </ol>
+  </div>
+
   <h2>Если что-то не работает</h2>
   <div class="card">
     <ul>
@@ -108,6 +128,8 @@ a.lnk{color:#263669;font-weight:700}
       <li><b>«Игрок ещё не заходил в игру»</b> — у друга пока нет профиля: пусть откроет игру и нажмёт
         «Взяться за дело».</li>
       <li><b>«Никого не нашли»</b> — проверьте @username, без «@» тоже можно.</li>
+      <li><b>Таблицы не появились после пуша</b> — не включён <b>Deploy to production</b> в GitHub Integration:
+        включить и запушить снова.</li>
     </ul>
     <p><small class="muted">Проект на бесплатном тарифе «засыпает» после недели без запросов — первый запрос
       после паузы будет медленнее. Для игры этого хватает.</small></p>

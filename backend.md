@@ -7,8 +7,9 @@
 
 Всё, что нужно сделать тебе, — четыре шага ниже. Код уже лежит в репозитории:
 
-- схема базы: [supabase/schema.sql](https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/schema.sql)
+- таблицы: [supabase/migrations/20260101000000_profiles.sql](https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/migrations/20260101000000_profiles.sql)
 - функция: [supabase/functions/game/index.ts](https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/functions/game/index.ts)
+- настройки деплоя: [supabase/config.toml](https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/config.toml)
 
 ---
 
@@ -18,23 +19,30 @@
 2. Имя любое (`haven-of-kings`), регион ближе к игрокам, пароль базы — любой (он больше нигде не нужен).
 3. Дождись, пока проект создастся (1–2 минуты).
 
-## Шаг 2. Таблицы
+## Шаг 2. Подключить репозиторий (GitHub-интеграция)
 
-1. Слева **SQL Editor** → **New query**.
-2. Вставь целиком содержимое `supabase/schema.sql` из репозитория → **Run**.
-3. Должно появиться `Success. No rows returned`, а в **Table Editor** — таблицы `profiles` и `follows`.
+Ты её уже подключил — это как раз то, что нужно, и это сильно экономит время:
+при пуше Supabase сам применяет миграции и деплоит функцию из репозитория.
 
-## Шаг 3. Функция `game` и токен бота
+1. **Project Settings** → **Integrations** → **GitHub Integration**.
+2. Репозиторий `zhs6s24wsn-hue/haven-of-kings`, **Working directory** — `.` (точка: папка `supabase/` лежит в корне).
+3. Включи **Deploy to production** — тогда пуш в `main` уходит прямо в этот проект.
+   Автоматическое ветвление (Preview Branches) можно не включать: оно нужно только для проверок в PR.
+4. Проверь в `supabase/config.toml`, что вместо `<project-ref>` стоит **Reference ID** твоего проекта
+   (Project Settings → General → Reference ID — он же в адресе проекта после `/project/`).
+5. Закоммить и запушь в `main`. Через 1–2 минуты в **Table Editor** появятся `profiles` и `follows`,
+   а в **Edge Functions** — функция `game`.
 
-1. Слева **Edge Functions** → **Deploy a new function** → **Via editor**.
-2. Имя функции — ровно `game` (это часть адреса, игра стучится в `/functions/v1/game`).
-3. Вставь целиком `supabase/functions/game/index.ts` → **Deploy** (первый деплой ~1 минуту).
-4. В функции: **Settings** → **Verify JWT** — выключи. Подпись Telegram функция проверяет сама; иначе запросы из игры могут получать 401.
-5. Там же **Secrets** → **Add new secret**: имя `BOT_TOKEN`, значение — токен бота из `@BotFather`.
+Если автодеплой не сработал — запасной путь в конце страницы.
 
-Важно: `BOT_TOKEN` — **того же бота**, через которого открывается игра (меню-кнопка в `@BotFather`).
+## Шаг 3. Токен бота
+
+1. Supabase: **Edge Functions** → **Secrets** (или Project Settings → Edge Functions → Secrets).
+2. **Add new secret**: имя `BOT_TOKEN`, значение — токен бота из `@BotFather`.
+
+Важно: токен **того же бота**, через которого открывается игра (меню-кнопка в `@BotFather`).
 Если бот другой, подпись `initData` не сойдётся и функция ответит «Подпись Telegram не совпала».
-Токен живёт только в секретах функции, в `index.html` его быть не должно.
+Токен живёт только в секретах проекта, в `index.html` его быть не должно.
 
 ## Шаг 4. Два значения в игру
 
@@ -53,10 +61,10 @@
    const SUPA={url:'https://abcdefgh.supabase.co',key:'eyJhbGciOi...'};
    ```
 
-5. Закоммить, запушь, пересобери предпросмотр (Run) — или обнови GitHub Pages.
+5. Закоммить и запушь, пересобери предпросмотр (Run) — или обнови GitHub Pages.
 
 Ключ `anon`/`publishable` публичный, его можно держать в `index.html`: он умеет только
-вызывать функции. Читать и писать таблицы он не может — политик нет, функция работает
+вызывать функцию. Читать и писать таблицы он не может — политик нет, функция работает
 через `service_role` и сама проверяет подпись Telegram.
 
 ---
@@ -72,21 +80,30 @@
 - Пока адрес и ключ не вписаны, в профиле честно написано «Как подключить сервер» — игра работает как раньше,
   просто без друзей.
 
+## Запасной путь: без GitHub-интеграции
+
+1. **SQL Editor** → **New query** → вставить целиком `supabase/migrations/20260101000000_profiles.sql` → **Run**.
+2. **Edge Functions** → **Deploy a new function** → **Via editor**, имя ровно `game`,
+   вставить целиком `supabase/functions/game/index.ts` → **Deploy**.
+3. В функции **Settings → Verify JWT** выключить (если `config.toml` не применялся).
+4. Секрет `BOT_TOKEN` — как в шаге 3.
+
 ## Если что-то не работает
 
 | Что видно | Причина | Что делать |
 |---|---|---|
 | «Сервер ответил 404» | функция называется не `game` | передеплоить функцию с именем `game` |
-| «Сервер ответил 401» | не выключен Verify JWT | Edge Functions → game → Settings → Verify JWT: выкл |
+| «Сервер ответил 401» | включён Verify JWT | выключить в настройках функции (в `config.toml` уже `verify_jwt = false`) |
 | «Подпись Telegram не совпала» | `BOT_TOKEN` не того бота | взять токен бота, через которого открыта игра |
 | «Данные Telegram устарели» | игра открыта не из Telegram (браузер) | открывать из бота/меню-кнопки |
 | «Игрок ещё не заходил в игру» | у друга нет профиля | пусть он откроет игру и нажмёт «Взяться за дело» |
 | «Никого не нашли» | нет такого @username | проверить написание, без «@» тоже можно |
+| Таблицы не появились после пуша | не включён «Deploy to production» | включить в GitHub Integration и запушить снова |
 
 ## Что стоит и чего не стоит делать дальше
 
 - На бесплатном тарифе Supabase проект «засыпает» после недели без запросов — первый запрос после паузы
   будет медленнее. Для игры этого хватает.
-- Не класть `service_role` и `BOT_TOKEN` в `index.html` и в GitHub — только в секреты функции.
+- Не класть `service_role` и `BOT_TOKEN` в `index.html` и в GitHub — только в секреты проекта.
 - Дальше можно добавить: чужие королевства на карте (снимок уже есть: замок, дни, земли, войско),
   подарки друзьям, уведомления, когда друг обогнал тебя по замку. Схема та же, нужны ещё функции.
