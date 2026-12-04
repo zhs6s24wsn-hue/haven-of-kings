@@ -2748,7 +2748,14 @@ function showTitle(){titleScene();
   $('top').hidden=$('bottom').hidden=$('side').hidden=true;document.body.dataset.title=1;
 }
 function leaveTitle(){$('top').hidden=$('bottom').hidden=false;$('side').hidden=false}
-function showIntro(){leaveTitle();
+const INTRO_KEY='tikhiy-intro';
+const introSeen=()=>{try{return localStorage.getItem(INTRO_KEY)==='1'}catch(e){return false}};
+/* заставка только для нового игрока: прогресса ещё нет и на этом телефоне её не видели */
+const introNew=()=>!S.intro&&!introSeen()&&CL()<2&&S.stats.days<=3&&S.b.filter(a=>a.k!=='castle').length<=1;
+function showIntro(){
+  if(!introNew()){if(!S.intro){S.intro=true;save()}leaveTitle();return}
+  leaveTitle();
+  try{localStorage.setItem(INTRO_KEY,'1')}catch(e){}
   modal('Ваше королевство',[el('div','art',copyImg(building('castle',1).c,2)),`${ADVISOR}: «Государь, вам достался Haven of Kings — хутор с одним старым домом и горсткой людей. Если взяться с умом, однажды здесь будет великое королевство. Это дело не одного дня».`],[['Взяться за дело','go',()=>{S.intro=true;save();syncProfile(true);if(giftDue())showGift()}]]);
 }
 function confirmReset(){modal('Начать заново?',['Всё королевство будет стёрто: здания, войско и достижения. Вернуть их будет нельзя.'],[['Оставить как есть','go',null],['Да, стереть всё','warn',()=>{S=fresh();restart();showTitle()}]])}
