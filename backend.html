@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Друзья и профиль — Haven of Kings</title>
+<style>
+:root{
+  --ink:#241a26; --wood:#6a3f31; --wood-dk:#452a2a; --wood-lt:#a1673a; --paper:#f4e3bd; --paper-2:#e6cd9c; --paper-lt:#fff4d8;
+  --soft:#7a5c4c; --gold:#f4c83e; --green:#4f9140; --green-dk:#2f6034; --red:#b5413a; --blue:#4676b3;
+  --font:'Rubik','Segoe UI',system-ui,sans-serif; color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#24324f;color:var(--ink);font-family:var(--font);font-weight:500;font-size:15px;padding:16px 0 40px}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+.top{background:var(--wood);color:var(--paper-lt);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--wood-lt),inset 0 -5px 0 1px var(--wood-dk);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.top h1{font-size:18px;margin:0;flex:1;line-height:1.2}
+.top a{color:var(--ink);background:var(--paper-2);border:2px solid var(--ink);border-radius:12px;padding:6px 10px;font-weight:700;text-decoration:none;white-space:nowrap}
+h2{font-size:17px;margin:16px 0 6px}
+h3{font-size:15px;margin:12px 0 4px}
+p,li{line-height:1.45}
+.card{background:var(--paper);border:2px solid var(--ink);border-radius:12px;box-shadow:inset 0 0 0 2px var(--paper-lt),0 3px 0 var(--paper-2);padding:10px 12px;margin:8px 0}
+pre{background:#1b1840;color:#c9f0c0;border:2px solid var(--ink);border-radius:10px;padding:8px 10px;overflow-x:auto;font-size:12px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+code{background:var(--paper-2);border:1px solid var(--paper-lt);border-radius:4px;padding:0 3px;font-size:13px}
+ol,ul{padding-left:18px}
+ol li,ul li{margin:3px 0}
+.warn{border-color:var(--red)}
+.ok{color:var(--green-dk);font-weight:700}
+small.muted{color:var(--soft);font-size:12px}
+a.lnk{color:#263669;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Друзья и профиль</h1><a href="./">← В игру</a></div>
+
+  <div class="card">
+    <b>Что нужно от сервера</b>
+    <p>Профиль, добавление в друзья и подписка на чужие королевства — это общие данные между игроками.
+      В игре сейчас один <code>index.html</code>, GitHub Pages отдаёт только файлы и серверный код не запускает.
+      Поэтому для друзей нужен отдельный сервис с хранилищем.</p>
+  </div>
+
+  <h2>Вариант 1. Supabase (для живых подписок)</h2>
+  <div class="card">
+    <ol>
+      <li>Регистрация на <a class="lnk" href="https://supabase.com">supabase.com</a> → <b>New project</b>.</li>
+      <li>В SQL Editor создать таблицы профилей и подписок.</li>
+      <li>Edge Function <code>tg</code> проверяет <code>initData</code> ключом бота и пишет профиль в базу.</li>
+      <li>В игре при старте — один вызов функции, при изменениях — «снимок» не чаще раза в минуту.</li>
+    </ol>
+    <p><small class="muted">Ключ бота — только в секретах функции, никогда в <code>index.html</code>: по нему можно угнать бота.</small></p>
+    <h3>Схема базы</h3>
+    <pre>create table profiles(
+  id bigint primary key,          -- Telegram user id
+  name text,
+  castle smallint default 1,
+  days int default 1,
+  lands smallint default 0,
+  army int default 0,
+  mood smallint default 67,
+  updated_at timestamptz default now()
+);
+
+create table follows(
+  owner bigint references profiles(id) on delete cascade,
+  friend bigint references profiles(id) on delete cascade,
+  primary key(owner,friend)
+);</pre>
+    <h3>Что делает функция</h3>
+    <pre>// supabase/functions/tg/index.ts
+const BOT_TOKEN = Deno.env.get('BOT_TOKEN')!   // только здесь, не в игре
+const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+
+serve(async req => {
+  const { initData, profile } = await req.json()
+  const p = new URLSearchParams(initData)
+  // проверка подписи: secret = HMAC_SHA256("WebAppData", BOT_TOKEN)
+  //                     hash   = HMAC_SHA256(secret, data_check_string)
+  const user = JSON.parse(p.get('user')!)      // { id, first_name, username }
+  await db.from('profiles').upsert({ id: user.id, name: user.first_name, ...profile })
+  return new Response('ok')
+})</pre>
+    <h3>Вызов из игры</h3>
+    <pre>const initData = window.Telegram.WebApp.initData
+fetch('https://&lt;ref&gt;.functions.supabase.co/tg', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ initData })
+})</pre>
+    <p>Плюсы: живые данные и реальные аккаунты. Минусы: отдельный аккаунт на хостинге,
+      проверка подписи нетривиальная, правки в игре.</p>
+  </div>
+
+  <h2>Вариант 2. «Код друга» (без сервера)</h2>
+  <div class="card">
+    <ol>
+      <li>Игрок выгружает снимок королевства в короткий код и отправляет другу в Telegram.</li>
+      <li>Друг вставляет код в «Профиль → Добавить друга», игра запоминает снимок на устройстве.</li>
+      <li>Чтобы обновить — снова отправить код.</li>
+    </ol>
+    <p>Плюсы: работоспособность сегодня, без аккаунтов и сервера. Минусов ровно два: только снимок, без живых обновлений, и нет общего поиска игроков.</p>
+  </div>
+
+  <h2>Что я могу сам</h2>
+  <div class="card warn">
+    <p><b>Могу:</b> схему базы и функции (код), клиентскую часть игры, подключение интеграции (MCP/API) и проверку.</p>
+    <p><b>Не могу:</b> зарегистрировать аккаунт за тебя и ввести бот-токен — это делаешь ты в настройках сервиса, не в игре;
+      включить GitHub Pages.</p>
+  </div>
+
+  <h2>Рекомендация</h2>
+  <div class="card">
+    <p class="ok">Начать с варианта 2 — «код друга»: делается сегодня, без сервера.
+      Когда понадобятся живые подписки — перейти на Supabase.</p>
+    <p>Скажи в игре, что делаем: «код друга» или сразу сервер — и я начну с первого шага.
+      План лежит в репозитории в <code>backend.md</code>.</p>
+  </div>
+</div>
+</body>
+</html>
