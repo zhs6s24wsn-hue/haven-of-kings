@@ -2561,7 +2561,7 @@ PANELS.heroes=function(){
 PANELS.profile=function(_,tab=0){
   const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user,name=u&&u.first_name?u.first_name:'Государь';
   const why=supaWhy(),can=DEV||!why,body=[];
-  const me=[card('',el('div','pic',thumb('castle',CL())),el('div','grow',el('b','',name),line('Замок',`${CL()} из 10`),line('Дней правления',String(S.stats.days)),line('Захвачено земель',String(S.prov)),line('Сила войска',String(powerOf(armyAll()))))))];
+  const me=[(card('',el('div','pic',thumb('castle',CL())),el('div','grow',el('b','',name),line('Замок',`${CL()} из 10`),line('Дней правления',String(S.stats.days)),line('Захвачено земель',String(S.prov)),line('Сила войска',String(powerOf(armyAll()))))))];
   if(u&&u.username)me.push(note('Ваш Telegram: @'+u.username+' — по нему вас найдут друзья'));
   me.push(el('div','row',btn('wide',()=>openSheet('realm'),'Королевство'),btn('wide',()=>openSheet('settings'),'Опции')));
   if(DEV)me.push(note('Режим разработчика: виден только при открытии игры с #dev в адресе, игроки этого не видят.'));
