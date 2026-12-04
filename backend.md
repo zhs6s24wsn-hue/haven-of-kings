@@ -15,9 +15,14 @@
 
 ## Шаг 1. Проект в Supabase
 
-1. Зайди на [supabase.com](https://supabase.com) → **New project**.
-2. Имя любое (`haven-of-kings`), регион ближе к игрокам, пароль базы — любой (он больше нигде не нужен).
-3. Дождись, пока проект создастся (1–2 минуты).
+1. Зайди на [supabase.com](https://supabase.com) → **New project** (вход через GitHub — дальше понадобится).
+2. Он предложит **Create an organization** — это просто папка для проектов: **Name** любое,
+   **Type** — **Personal**, **Plan** — **Free**. Денег и карты бесплатный тариф не требует.
+3. **Project name** `haven-of-kings`, пароль базы любой (**Generate a password** и сохранить в заметки),
+   **Region** ближе к игрокам (для Европы — **Central EU (Frankfurt)**), **Plan** — **Free**.
+4. Нажми **Create new project** и дождись, пока проект создастся (1–2 минуты).
+
+Подробный разбор каждого экрана — в `setup.md`.
 
 ## Шаг 2. Подключить репозиторий (GitHub-интеграция)
 
