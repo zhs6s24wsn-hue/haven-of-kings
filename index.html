@@ -181,6 +181,35 @@ h3{font-size:15px;margin-top:3px}
 .dot{border-radius:9px}
 #sheet{border-top-left-radius:18px;border-top-right-radius:18px}
 #toast{border-radius:12px}
+
+/* ---------- новый вид: одна панель сверху, капсула справа, док снизу ---------- */
+#top{gap:4px}
+#hud{display:flex;align-items:stretch;padding:0;overflow:hidden}
+#hud .seg{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 5px 9px;background:none;border:0;border-radius:0;box-shadow:none;color:var(--paper-lt);font-size:14px;line-height:1.1}
+#hud .seg+.seg{box-shadow:inset 1px 0 0 rgba(0,0,0,.35),inset 2px 0 0 rgba(255,255,255,.08)}
+#hud .seg b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud #rank{flex:1.35;justify-content:flex-start;padding-left:9px}
+#hud #rank span{min-width:0}
+#resbar{padding:0;align-items:stretch;overflow:hidden}
+#resbar .res{gap:2px;padding:6px 2px 7px;margin:0;background:none;border-radius:0}
+#resbar .res+.res{box-shadow:inset 1px 0 0 rgba(0,0,0,.3),inset 2px 0 0 rgba(255,255,255,.06)}
+#resbar .res span{font-size:13px;justify-content:center}
+#resbar .res i{width:calc(100% - 10px);height:3px;border:0;border-radius:2px;background:rgba(20,10,25,.45);box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
+#resbar .res i u{border-radius:2px}
+#side{background:rgba(27,24,64,.62);border:2px solid rgba(36,26,38,.85);border-radius:18px;padding:4px;gap:2px;box-shadow:0 4px 0 rgba(20,10,25,.35);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#side button{background:none;border:0;box-shadow:none;padding:4px 3px 5px;min-width:46px;border-radius:13px;font-size:10px;color:var(--paper-lt);transition:transform .12s ease,background .12s ease}
+#side button:active{transform:scale(.93);background:rgba(255,255,255,.09)}
+#side button img{width:22px;height:22px;margin-bottom:1px}
+#side button.hot img{filter:drop-shadow(0 0 3px var(--gold))}
+#qbar{border-radius:16px;padding:5px 5px 5px 9px;gap:7px;box-shadow:inset 0 0 0 2px var(--paper-lt),0 3px 0 rgba(20,10,25,.35)}
+#qbar b{font-size:14px}
+#qbar em{border-radius:10px;padding:4px 9px 6px;font-size:12px}
+#nav{background:var(--wood);border:2px solid var(--ink);border-radius:16px;padding:3px;gap:2px;box-shadow:inset 0 0 0 2px var(--wood-lt),0 3px 0 rgba(20,10,25,.35)}
+#nav button{background:none;border:0;box-shadow:none;border-radius:12px;padding:5px 0 6px;font-size:10px;transition:transform .12s ease}
+#nav button img{width:24px;height:24px}
+#nav button.on{transform:none;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px var(--gold)}
+#nav button:active{transform:scale(.95)}
+#allbtn{border-radius:12px;padding:5px 10px 7px;font-size:12px;box-shadow:inset 0 0 0 2px var(--wood-lt),0 3px 0 rgba(20,10,25,.3)}
 </style>
 </head>
 <body>
@@ -189,10 +218,10 @@ h3{font-size:15px;margin-top:3px}
   <div id="marks"></div>
   <div id="title" hidden><canvas id="tcv"></canvas><div id="logo"><span>Haven</span><span>of Kings</span></div><p>Построй королевство с нуля</p><div id="tbtns"></div></div>
   <div id="top" class="pad">
-    <div id="crow">
-      <button id="rank" class="box" aria-label="Королевство"></button>
-      <button id="people" class="box" aria-label="Жители и настроение"></button>
-      <button id="crowns" class="box" aria-label="Короны"></button>
+    <div id="hud" class="box">
+      <button id="rank" class="seg" aria-label="Королевство"></button>
+      <button id="people" class="seg" aria-label="Жители и настроение"></button>
+      <button id="crowns" class="seg" aria-label="Короны"></button>
     </div>
     <div id="resbar" class="box"></div>
   </div>
@@ -2261,9 +2290,7 @@ function updateQuest(){
   b.replaceChildren(icon(q.done?'gift':'quest',22),el('span','',el('b','',q.t),el('small','',q.done?'Задание выполнено! Заберите награду':q.n>1&&q.type!=='c'&&q.type!=='l'?`${q.have} из ${q.n}`:ADVISOR+' советует')),q.done?el('em','','Забрать'):el('em','','Где?'));
 }
 function sideItems(){
-  const list=[['pop','Профиль',()=>openSheet('profile'),false],['gear','Опции',()=>openSheet('settings'),false],
-    ['plus','Ближе',()=>zoomBtn(1.3),false],
-    ['minus','Дальше',()=>zoomBtn(.77),false]];
+  const list=[['pop','Профиль',()=>openSheet('profile'),false],['gear','Опции',()=>openSheet('settings'),false]];
   if(giftDue())list.push(['gift','Подарок',showGift,true]);
   if(S.petition.id>=0)list.push(['pop','Гость',showPetition,true]);
   if(lvl('market'))list.push(['trade','Рынок',()=>openSheet('trade'),false]);
@@ -2282,7 +2309,6 @@ function updateSide(){
     s.dataset.keys=key;s.textContent='';
     for(const[ic,label,fn,hot]of list){const b=el('button','box'+(hot?' hot':''),icon(ic,22),el('span','',label));b.dataset.k=ic;b.onclick=()=>{beep(520,.04);stopPlacing();fn()};s.append(b)}
   }else list.forEach((it,i)=>{const t=s.children[i].lastChild;if(t.textContent!==it[1])t.textContent=it[1]});
-  for(const b of s.children){const k=b.dataset.k;if(k==='plus')b.disabled=cam.z>=MAXS/DPR-.01;else if(k==='minus')b.disabled=cam.z<=MINZ+.01;}
 }
 const NAV=[['shop','hammer','Стройка'],['tasks','quest','Дела'],['war','army','Поход'],['sci','sci','Наука'],['realm','map','Ещё']];
 function updateNav(){
