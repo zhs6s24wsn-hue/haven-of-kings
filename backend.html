@@ -91,19 +91,17 @@ a.lnk{color:#263669;font-weight:700}
 
   <h2>Шаг 4. Два значения в игру</h2>
   <div class="card">
+    <p>Вписываются прямо в игре, без редактора кода и пуша:</p>
     <ol>
       <li>Supabase: <b>Project Settings → API</b> (или <b>API Keys</b>).</li>
       <li>Скопировать <b>Project URL</b> (<code>https://abcdefgh.supabase.co</code>) и ключ <b>anon public</b>
         (в новых проектах — <b>publishable</b>).</li>
-      <li>В <code>index.html</code> вписать в строку около 920-й:</li>
+      <li>В игре: <b>Опции</b> → карточка <b>«Сервер друзей»</b> → адрес в первое поле, ключ во второе → <b>Сохранить</b>.</li>
+      <li><b>Профиль</b> → в «Друзьях» уже строка <code>@username</code> и кнопка «Найти».</li>
     </ol>
-    <pre>const SUPA={url:'https://abcdefgh.supabase.co',key:'eyJhbGciOi...'};</pre>
-    <ol start="4">
-      <li>Закоммить, запушь, пересобери предпросмотр (Run) — или обнови GitHub Pages.</li>
-    </ol>
-    <p><small class="muted">Ключ <code>anon</code>/<code>publishable</code> публичный: он умеет только вызывать
-      функцию. Читать и писать таблицы им нельзя — политик нет, функция работает через <code>service_role</code>
-      и проверяет подпись Telegram.</small></p>
+    <p><small class="muted">Значения запоминаются на телефоне: вписывать нужно один раз. Ключ
+      <code>anon</code>/<code>publishable</code> публичный — он умеет только вызывать функцию. Читать и писать
+      таблицы им нельзя: политик нет, функция работает через <code>service_role</code> и проверяет подпись Telegram.</small></p>
   </div>
 
   <h2>Если что-то не работает</h2>

@@ -918,6 +918,15 @@ function flushCloud(){if(!cloudTimer)return;clearTimeout(cloudTimer);cloudTimer=
 
 /* ---------- друзья через Supabase: два значения из проекта, остальное само ---------- */
 const SUPA={url:'',key:''};
+const SUPA_KEY='tikhiy-supa-v1';
+try{const v=JSON.parse(localStorage.getItem(SUPA_KEY)||'null');if(v&&v.url)SUPA.url=v.url;if(v&&v.key)SUPA.key=v.key}catch(e){}
+function saveSupa(url,key){
+  url=String(url||'').trim().replace(/\/+$/,'');if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
+  key=String(key||'').trim();
+  SUPA.url=url;SUPA.key=key;
+  try{localStorage.setItem(SUPA_KEY,JSON.stringify({url,key}))}catch(e){}
+  FRI.q='';FRI.res=null;FRI.list=null;FRI.followers=0;FRI.err='';
+}
 const FRI={q:'',res:null,list:null,followers:0,err:'',busy:false};
 const supaWhy=()=>!SUPA.url||!SUPA.key?'config':!TG||!TG.initData||TG.initData.length<=40?'telegram':'';
 const supaOk=()=>!supaWhy();
@@ -2509,6 +2518,13 @@ const PANELS={
  },
  settings(){
   const body=[];
+  const su=el('input','field');su.type='url';su.placeholder='https://<ref>.supabase.co';su.value=SUPA.url;su.autocapitalize='none';su.autocorrect='off';su.spellcheck=false;
+  const sk=el('input','field');sk.type='text';sk.placeholder='ключ anon public / publishable';sk.value=SUPA.key;sk.autocapitalize='none';sk.autocorrect='off';sk.spellcheck=false;
+  body.push(card('col',el('b','','Сервер друзей'),
+    note(SUPA.url&&SUPA.key?'Подключено — друзья ищутся по @username в «Профиле».':'Впишите два значения из Supabase → Project Settings → API: Project URL и ключ anon public (в новых проектах — publishable).'),
+    el('div','row',su),el('div','row',sk),
+    el('div','row',btn('go',()=>{saveSupa(su.value,sk.value);if(SUPA.url&&SUPA.key){toast('Сервер сохранён');syncProfile(true)}else toast('Нужны оба поля: адрес и ключ');renderSheet(true)},
+      'Сохранить'),btn('wide',()=>{location.href='backend.html'},'Подробно'))));
   body.push(card('col',el('b','','Игра'),
     el('div','row',btn('wide',()=>{S.snd=!S.snd;if(!S.snd)rainSound(false);save();renderSheet(true);beep(700,.08)},`Звуки: ${S.snd?'вкл':'выкл'}`),btn('wide',()=>{S.music=!S.music;S.music?musicStart():musicStop();save();renderSheet(true)},`Музыка: ${S.music?'вкл':'выкл'}`))));
   body.push(card('col',el('b','','Мир'),
@@ -2541,7 +2557,7 @@ PANELS.profile=function(){
     f.append(btn('go',()=>{location.href='telegram.html'},'Как открыть игру в Telegram'));
   }else if(why){
     f.append(note('Друзей добавляют по @username через сервер Supabase: без него игра не видит чужие королевства. Один раз вписать адрес и ключ проекта — пять минут.'));
-    f.append(btn('go',()=>{location.href='backend.html'},'Как подключить сервер'));
+    f.append(el('div','row',btn('go',()=>openSheet('settings'),'Вписать адрес и ключ'),btn('wide',()=>{location.href='backend.html'},'Как подключить')));
   }else{
     f.append(note('Найдите игрока по его @username в Telegram и добавьте в друзья — его королевство появится в списке.'));
     const input=el('input','field');input.type='text';input.placeholder='@username';input.value=FRI.q;input.autocapitalize='none';input.autocorrect='off';input.spellcheck=false;
