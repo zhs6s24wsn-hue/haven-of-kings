@@ -920,8 +920,8 @@ function flushCloud(){if(!cloudTimer)return;clearTimeout(cloudTimer);cloudTimer=
 /* ---------- сервер друзей: адрес и ключ лежат в supa.json в репозитории ---------- */
 const SUPA={url:'',key:''};
 const SUPA_KEY='tikhiy-supa-v1';
-/* режим разработчика: открой игру с #dev в адресе — игроки этого не видят */
-const DEV=/(^|[#&?])dev\b/.test(location.hash+location.search);
+/* режим разработчика: открой игру с #dev в адресе один раз — он запомнится на этом телефоне */
+const DEV=(()=>{const on=/(^|[#&?])dev\b/.test(location.hash+location.search);try{if(on)localStorage.setItem('tikhiy-dev','1');else if(localStorage.getItem('tikhiy-dev')==='1')return true}catch(e){}return on})();
 try{const v=JSON.parse(localStorage.getItem(SUPA_KEY)||'null');if(v&&v.url)SUPA.url=v.url;if(v&&v.key)SUPA.key=v.key}catch(e){}
 fetch('supa.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{
   if(!v)return;
