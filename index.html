@@ -2523,7 +2523,7 @@ const PANELS={
   body.push(card('col',el('b','','Сервер друзей'),
     note(SUPA.url&&SUPA.key?'Подключено — друзья ищутся по @username в «Профиле».':'Впишите два значения из Supabase → Project Settings → API: Project URL и ключ anon public (в новых проектах — publishable).'),
     el('div','row',su),el('div','row',sk),
-    el('div','row',btn('go',()=>{saveSupa(su.value,sk.value);if(SUPA.url&&SUPA.key){toast('Сервер сохранён');syncProfile(true)}else toast('Нужны оба поля: адрес и ключ');renderSheet(true)},
+    el('div','row',btn('go',()=>{const u=su.value.trim(),k=sk.value.trim();if(!u||!k){toast('Нужны оба поля: адрес и ключ');return}saveSupa(u,k);toast('Сервер сохранён');syncProfile(true);renderSheet(true)},
       'Сохранить'),btn('wide',()=>{location.href='backend.html'},'Подробно'))));
   body.push(card('col',el('b','','Игра'),
     el('div','row',btn('wide',()=>{S.snd=!S.snd;if(!S.snd)rainSound(false);save();renderSheet(true);beep(700,.08)},`Звуки: ${S.snd?'вкл':'выкл'}`),btn('wide',()=>{S.music=!S.music;S.music?musicStart():musicStop();save();renderSheet(true)},`Музыка: ${S.music?'вкл':'выкл'}`))));
