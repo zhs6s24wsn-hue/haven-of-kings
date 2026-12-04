@@ -8,8 +8,8 @@
 
 - аккаунт на [supabase.com](https://supabase.com) (можно войти через GitHub);
 - игра опубликована на GitHub Pages: `https://zhs6s24wsn-hue.github.io/haven-of-kings/`;
-- бот в Telegram, через которого открывается игра (меню-кнопка). Если бота ещё нет — шаг 8 в конце
-  (его токен нужен на шаге 6), а подробно про бота — в `telegram.md` / `telegram.html`.
+- бот в Telegram, через которого открывается игра (меню-кнопка). Если бота ещё нет — шаг 7 в конце
+  (его токен нужен на шаге 5), а подробно про бота — в `telegram.md` / `telegram.html`.
 
 ---
 
@@ -45,42 +45,36 @@ Supabase спрашивает организацию, потому что про
 6. Нажми **Create new project** и подожди 1–2 минуты, пока проект создастся
    (пока идёт создание, пункты меню могут быть неактивны).
 
-## 4. Проверь, что файлы на месте
+## 4. Таблицы (руками, 1 минута)
 
-В репозитории уже лежат, вписывать в них ничего не нужно:
+GitHub-интеграция миграции не применила — не разбирайся с ней сейчас: этот шаг делает ровно то же
+и работает всегда.
 
-- `supabase/migrations/20260101000000_profiles.sql` — таблицы `profiles` и `follows`;
-- `supabase/functions/game/index.ts` — функция, которая проверяет подпись Telegram;
-- `supabase/config.toml` — имя функции и выключенная проверка JWT (готов, менять не надо).
+1. В проекте слева **SQL Editor** → **New query**.
+2. Открой файл
+   [supabase/migrations/20260101000000_profiles.sql](https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/migrations/20260101000000_profiles.sql),
+   нажми **Copy raw contents** (иконка копирования справа сверху) и вставь целиком в редактор.
+3. Нажми **Run** (или Ctrl/Cmd+Enter). Должно появиться **«Success. No rows returned»**.
+4. Слева **Table Editor** → в списке появились `profiles` и `follows`.
 
-Ниже — только чтобы ты знал, что деплоится.
+## 5. Функция game и токен бота
 
-## 5. Подключение GitHub к проекту
+1. Слева **Edge Functions** → **Deploy a new function** → **Via editor**.
+2. Имя — ровно `game`: игра стучится в `/functions/v1/game`.
+3. Вставь целиком код из
+   [supabase/functions/game/index.ts](https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/functions/game/index.ts)
+   → **Deploy** и подожди ~1 минуту.
+4. Открой функцию: **Settings → Verify JWT** — выключить, если включён.
+5. **Edge Functions → Secrets** (или **Project Settings → Edge Functions → Secrets**) → **Add new secret**:
+   имя `BOT_TOKEN`, значение — токен бота из `@BotFather`.
 
-1. В проекте: **Project Settings** (шестерёнка внизу слева) → **Integrations**.
-2. Найди **GitHub Integration** → **Authorize GitHub**.
-3. Откроется GitHub: нажми **Authorize Supabase**. Если GitHub спросит, каким репозиториям дать доступ, —
-   выбери **Only select repositories** → `zhs6s24wsn-hue/haven-of-kings` (или **All repositories**, если проще).
-4. Вернёшься в Supabase → выбери репозиторий **zhs6s24wsn-hue/haven-of-kings**
-   (если его нет в списке — **Configure GitHub App** / **Grant access** и дай доступ этому репозиторию).
-5. **Working directory**: `.` (точка — папка `supabase/` лежит в корне репозитория).
-6. Включи **Deploy to production** — тогда пуш в `main` уходит прямо в этот проект.
-   Автоматическое ветвление (**Automatic branching** / **Preview branches**) можно оставить выключенным:
-   оно нужно только для проверок в Pull Request.
-7. Нажми **Enable integration**.
-
-## 6. Проверь деплой и добавь токен бота
-
-1. Через 1–2 минуты: **Table Editor** (слева) → в списке таблиц есть `profiles` и `follows`.
-   Если таблиц нет — **Database → Migrations**: там видно, применилась ли миграция.
-2. **Edge Functions** (слева) → в списке есть `game`. Открой её — там же логи вызовов и ошибок.
-3. **Edge Functions** → вкладка **Secrets** (или **Project Settings → Edge Functions → Secrets**):
-   **Add new secret**, имя `BOT_TOKEN`, значение — токен бота из `@BotFather`.
+Если функция `game` уже есть в списке (её мог создать GitHub) — заново не деплой, просто проверь
+пункты 4 и 5.
 
 Важно: `BOT_TOKEN` — того же бота, через которого открывается игра. Другой бот — и функция ответит
 «Подпись Telegram не совпала». Токен живёт только в секретах Supabase, в `index.html` его быть не должно.
 
-## 7. Два значения в игру
+## 6. Два значения в игру
 
 1. **Project Settings** → **API Keys** (в старом интерфейсе — **API**).
 2. Скопируй **Project URL** — вида `https://abcdefgh.supabase.co`.
@@ -103,20 +97,20 @@ Supabase спрашивает организацию, потому что про
 Читать и писать таблицы им нельзя — политик нет, функция работает через `service_role` и сама проверяет
 подпись Telegram.
 
-## 8. Бот в Telegram (если его ещё нет)
+## 7. Бот в Telegram (если его ещё нет)
 
 1. Открой `@BotFather` → `/newbot` → имя `Haven of Kings`, username вида `haven_of_kings_bot`.
-2. Токен, который он пришлёт, — это и есть `BOT_TOKEN` для шага 6.
+2. Токен, который он пришлёт, — это и есть `BOT_TOKEN` для шага 5.
 3. `/newapp` → выбери бота → название, описание, иконка 640×360 (обложку можно взять из игры: открой
    `…/#cover` и сохрани картинку) → **Web App URL**: `https://zhs6s24wsn-hue.github.io/haven-of-kings/`.
 4. `/setmenubutton` (или **Bot Settings → Menu Button**) → выбери бота → тот же адрес → текст кнопки «Играть».
    После этого игра открывается из чата с ботом. Подробнее — в `telegram.md`.
 
-## 9. Проверка в игре
+## 8. Проверка в игре
 
 1. Открой игру из бота (меню-кнопка), нажми «Начать игру» / «Взяться за дело».
 2. **Профиль** → в карточке «Друзья» появились строка `@username` и кнопка «Найти».
-   Если там по-прежнему «Как подключить сервер» — не вписаны `SUPA` (шаг 7) или игра открыта не из Telegram.
+   Если там по-прежнему «Как подключить сервер» — не вписаны `SUPA` (шаг 6) или игра открыта не из Telegram.
 3. Пусть второй игрок тоже откроет игру и нажмёт «Взяться за дело» — тогда у него появится профиль.
 4. Введи его **@username** (без `@` тоже можно) → **Найти** → **Добавить**. Он в списке друзей
    с замком, днями, землями и войском. У него в профиле счётчик «Подписчиков» станет 1.
@@ -132,16 +126,24 @@ Supabase спрашивает организацию, потому что про
 | «Данные Telegram устарели» | игра открыта в браузере, а не из Telegram | открывать из бота/меню-кнопки |
 | «Игрок ещё не заходил в игру» | у друга нет профиля | пусть откроет игру и нажмёт «Взяться за дело» |
 | «Никого не нашли» | нет такого @username | проверить написание, без «@» тоже можно |
-| Таблиц нет в Table Editor | не включён **Deploy to production** | включить в GitHub Integration и запушить снова; смотреть Database → Migrations |
-| Функции `game` нет | `supabase/functions` не задеплоился | Edge Functions → проверить логи; вручную: Deploy a new function → Via editor |
+| Таблиц нет в Table Editor | SQL не выполнился | SQL Editor → вставить файл миграции и нажать Run, смотреть ошибку |
+| Функции `game` нет | функция не задеплоилась | Edge Functions → Deploy a new function → Via editor, имя `game` |
 
-## Запасной путь: без GitHub-интеграции
+## 9. Автодеплой дальше (по желанию)
 
-1. **SQL Editor** → **New query** → вставить целиком `supabase/migrations/20260101000000_profiles.sql` → **Run**.
-2. **Edge Functions** → **Deploy a new function** → **Via editor**, имя ровно `game`,
-   вставить целиком `supabase/functions/game/index.ts` → **Deploy**.
-3. В функции **Settings → Verify JWT** выключить.
-4. Секрет `BOT_TOKEN` — как в шаге 6.
+Сейчас таблицы и функция уже стоят руками — игра работает. Если хочешь, чтобы дальше каждое изменение
+в репозитории уезжало в Supabase само, донастрой интеграцию:
+
+1. **Project Settings → Integrations → GitHub Integration**: репозиторий
+   `zhs6s24wsn-hue/haven-of-kings`, **Working directory** — `.` (точка: папка `supabase/` в корне).
+2. Проверь, что включён **Deploy to production**, и нажми **Enable integration**.
+3. Запушь что-нибудь в `main` и через 1–2 минуты проверь **Database → Migrations**
+   (там видно, что миграция применилась) и **Edge Functions** (что `game` передеплоился).
+4. Если по-прежнему ничего не приезжает — ничего не сломано: игра работает и без этого,
+   просто после правок SQL или функции делай их руками (шаги 4–5).
+
+Ветвление (**Automatic branching** / **Preview branches**) можно оставить выключенным: оно нужно только
+для проверок в Pull Request.
 
 ## Чего делать нельзя
 

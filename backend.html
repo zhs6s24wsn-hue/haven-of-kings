@@ -38,7 +38,8 @@ a.lnk{color:#263669;font-weight:700}
     <p>В игре друзей добавляют по <b>@username</b> в Telegram: найти, «Добавить» — и его королевство
       в списке, с замком, днями правления, землями и войском. Скриншоты для этого больше не нужны.</p>
     <p><small class="muted">Для этого нужен бесплатный проект Supabase — хранилище общих данных между игроками.
-      GitHub Pages отдаёт только файлы и серверный код не запускает, поэтому нужен внешний сервис.</small></p>
+      GitHub Pages отдаёт только файлы и серверный код не запускает, поэтому нужен внешний сервис.
+      Полный разбор каждого экрана — в <code>setup.md</code>.</small></p>
   </div>
 
   <h2>Что уже готово в репозитории</h2>
@@ -46,7 +47,6 @@ a.lnk{color:#263669;font-weight:700}
     <ul>
       <li><a class="lnk" href="https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/migrations/20260101000000_profiles.sql">supabase/migrations/…_profiles.sql</a> — таблицы профилей и подписок.</li>
       <li><a class="lnk" href="https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/functions/game/index.ts">supabase/functions/game/index.ts</a> — функция: проверяет подпись Telegram и ищет/добавляет друзей.</li>
-      <li><a class="lnk" href="https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/config.toml">supabase/config.toml</a> — настройки деплоя: имя функции и выключенная проверка JWT.</li>
       <li>В игре: поиск и список друзей в «Профиле», отправка своего королевства на сервер при входе и раз в две минуты — поиск и список появятся, как только вписаны адрес и ключ (шаг 4).</li>
     </ul>
   </div>
@@ -54,39 +54,37 @@ a.lnk{color:#263669;font-weight:700}
   <h2>Шаг 1. Проект Supabase</h2>
   <div class="card">
     <ol>
-      <li><a class="lnk" href="https://supabase.com">supabase.com</a> → <b>New project</b> (вход через GitHub — он понадобится дальше).</li>
+      <li><a class="lnk" href="https://supabase.com">supabase.com</a> → <b>New project</b> (вход через GitHub).</li>
       <li>Предложит <b>Create an organization</b> — это просто папка для проектов: имя любое,
         <b>Type — Personal</b>, <b>Plan — Free</b>. Денег и карты бесплатный тариф не требует.</li>
       <li>Имя <code>haven-of-kings</code>, пароль базы любой (сохранить в заметки),
         регион ближе к игрокам (для Европы — <b>Central EU (Frankfurt)</b>), тариф <b>Free</b>.</li>
       <li>Подождать 1–2 минуты, пока проект создастся.</li>
     </ol>
-    <p><small class="muted">Полный разбор каждого экрана — в <code>setup.md</code>.</small></p>
   </div>
 
-  <h2>Шаг 2. Подключить репозиторий (GitHub-интеграция)</h2>
+  <h2>Шаг 2. Таблицы (руками, минута)</h2>
   <div class="card">
-    <p class="ok">Ты её уже подключил — это то, что нужно: при пуше Supabase сам применит миграции
-      и задеплоит функцию из репозитория. Руками вставлять код больше не нужно.</p>
+    <p>GitHub-интеграция миграцию не применила — не трать на неё время, этот шаг делает то же самое.</p>
     <ol>
-      <li><b>Project Settings → Integrations → GitHub Integration</b>.</li>
-      <li>Репозиторий <code>zhs6s24wsn-hue/haven-of-kings</code>, <b>Working directory</b> — <code>.</code>
-        (точка: папка <code>supabase/</code> лежит в корне).</li>
-      <li>Включить <b>Deploy to production</b> — тогда пуш в <code>main</code> уходит прямо в проект.
-        Автоматическое ветвление можно не включать: оно только для проверок в PR.</li>
-      <li>Закоммить и запушь в <code>main</code>. Через 1–2 минуты в <b>Table Editor</b> появятся
-        <code>profiles</code> и <code>follows</code>, а в <b>Edge Functions</b> — функция <code>game</code>.
-        Вписывать в <code>supabase/config.toml</code> ничего не нужно: он уже готов.</li>
+      <li>Слева <b>SQL Editor</b> → <b>New query</b>.</li>
+      <li>Открыть файл миграции в репозитории → <b>Copy raw contents</b> (иконка копирования справа сверху)
+        → вставить целиком в редактор.</li>
+      <li><b>Run</b> → <b>Success. No rows returned</b>.</li>
+      <li><b>Table Editor</b> → в списке <code>profiles</code> и <code>follows</code>.</li>
     </ol>
-    <p><small class="muted">Не появилось — запасной путь без интеграции в конце страницы.</small></p>
   </div>
 
-  <h2>Шаг 3. Токен бота</h2>
+  <h2>Шаг 3. Функция game и токен бота</h2>
   <div class="card">
     <ol>
-      <li><b>Edge Functions → Secrets</b> (или Project Settings → Edge Functions → Secrets).</li>
-      <li><b>Add new secret</b>: имя <code>BOT_TOKEN</code>, значение — токен бота из <code>@BotFather</code>.</li>
+      <li><b>Edge Functions</b> → <b>Deploy a new function</b> → <b>Via editor</b>.</li>
+      <li>Имя — ровно <code>game</code>: игра стучится в <code>/functions/v1/game</code>.</li>
+      <li>Вставить целиком <code>supabase/functions/game/index.ts</code> → <b>Deploy</b>, подождать ~1 минуту.</li>
+      <li>Открыть функцию: <b>Settings → Verify JWT</b> — выключить, если включён.</li>
+      <li><b>Edge Functions → Secrets</b> → <b>Add new secret</b>: <code>BOT_TOKEN</code> = токен бота из <code>@BotFather</code>.</li>
     </ol>
+    <p><small class="muted">Функция <code>game</code> уже есть в списке — заново не деплой, проверь пункты 4 и 5.</small></p>
     <p class="warn"><small class="muted">Токен — того же бота, через которого открывается игра. Другой бот —
       «Подпись Telegram не совпала». Токен только в секретах проекта, в игре его быть не должно.</small></p>
   </div>
@@ -108,40 +106,30 @@ a.lnk{color:#263669;font-weight:700}
       и проверяет подпись Telegram.</small></p>
   </div>
 
-  <h2>Запасной путь: без GitHub-интеграции</h2>
-  <div class="card">
-    <ol>
-      <li><b>SQL Editor → New query</b> → вставить целиком
-        <code>supabase/migrations/20260101000000_profiles.sql</code> → <b>Run</b>.</li>
-      <li><b>Edge Functions → Deploy a new function → Via editor</b>, имя ровно <code>game</code>,
-        вставить целиком <code>supabase/functions/game/index.ts</code> → <b>Deploy</b>.</li>
-      <li>В функции <b>Settings → Verify JWT</b> выключить, если <code>config.toml</code> не применялся.</li>
-      <li>Секрет <code>BOT_TOKEN</code> — как в шаге 3.</li>
-    </ol>
-  </div>
-
   <h2>Если что-то не работает</h2>
   <div class="card">
     <ul>
-      <li><b>404</b> — функция называется не <code>game</code>, передеплоить с этим именем.</li>
+      <li><b>404</b> — функция называется не <code>game</code>, передеплой с этим именем.</li>
       <li><b>401</b> — не выключен <b>Verify JWT</b> в настройках функции.</li>
       <li><b>«Подпись Telegram не совпала»</b> — <code>BOT_TOKEN</code> другого бота.</li>
       <li><b>«Данные Telegram устарели»</b> — игра открыта в браузере, а не из Telegram.</li>
       <li><b>«Игрок ещё не заходил в игру»</b> — у друга пока нет профиля: пусть откроет игру и нажмёт
         «Взяться за дело».</li>
       <li><b>«Никого не нашли»</b> — проверьте @username, без «@» тоже можно.</li>
-      <li><b>Таблицы не появились после пуша</b> — не включён <b>Deploy to production</b> в GitHub Integration:
-        включить и запушить снова.</li>
+      <li><b>Таблиц нет в Table Editor</b> — SQL не выполнился: вставить файл миграции и нажать Run.</li>
     </ul>
     <p><small class="muted">Проект на бесплатном тарифе «засыпает» после недели без запросов — первый запрос
       после паузы будет медленнее. Для игры этого хватает.</small></p>
   </div>
 
-  <h2>Дальше</h2>
+  <h2>Автодеплой дальше (по желанию)</h2>
   <div class="card">
-    <p class="ok">Живые подписки работают: королевства друзей обновляются при открытии профиля и раз в две минуты.</p>
-    <p>Следующее, что можно добавить той же схемой: чужие королевства на карте, подарки друзьям и весть,
-      когда друг обогнал тебя по замку. Полный план — в <code>backend.md</code>.</p>
+    <p class="ok">Сейчас таблицы и функция стоят руками — игра работает.</p>
+    <p>Чтобы дальше каждое изменение в репозитории уезжало в Supabase само: <b>Project Settings → Integrations →
+      GitHub Integration</b>, репозиторий <code>zhs6s24wsn-hue/haven-of-kings</code>, <b>Working directory</b>
+      <code>.</code>, включить <b>Deploy to production</b>, <b>Enable integration</b>. После пуша проверить
+      <b>Database → Migrations</b> и <b>Edge Functions</b>.</p>
+    <p>Не приезжает — ничего не сломано: просто делай правки SQL и функции руками (шаги 2–3).</p>
   </div>
 </div>
 </body>
