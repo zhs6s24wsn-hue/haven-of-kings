@@ -16,7 +16,7 @@ body{margin:0;background:#24324f;color:var(--ink);font-family:var(--font);font-w
 .top{background:var(--wood);color:var(--paper-lt);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--wood-lt),inset 0 -5px 0 1px var(--wood-dk);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .top h1{font-size:18px;margin:0;flex:1;line-height:1.2}
 .top a{color:var(--ink);background:var(--paper-2);border:2px solid var(--ink);border-radius:12px;padding:6px 10px;font-weight:700;text-decoration:none;white-space:nowrap}
-h2{font-size:17px;margin:16px 0 6px}
+h2{font-size:17px;margin:18px 2px 6px;color:var(--paper-lt);text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
 h3{font-size:15px;margin:12px 0 4px}
 p,li{line-height:1.45}
 .card{background:var(--paper);border:2px solid var(--ink);border-radius:12px;box-shadow:inset 0 0 0 2px var(--paper-lt),0 3px 0 var(--paper-2);padding:10px 12px;margin:8px 0}
@@ -46,7 +46,7 @@ a.lnk{color:#263669;font-weight:700}
     <ul>
       <li><a class="lnk" href="https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/schema.sql">supabase/schema.sql</a> — таблицы профилей и подписок.</li>
       <li><a class="lnk" href="https://github.com/zhs6s24wsn-hue/haven-of-kings/blob/main/supabase/functions/game/index.ts">supabase/functions/game/index.ts</a> — функция: проверяет подпись Telegram и ищет/добавляет друзей.</li>
-      <li>В игре: поиск и список друзей в «Профиле», отправка своего королевства на сервер при входе и раз в две минуты.</li>
+      <li>В игре: поиск и список друзей в «Профиле», отправка своего королевства на сервер при входе и раз в две минуты — поиск и список появятся, как только вписаны адрес и ключ (шаг 4).</li>
     </ul>
   </div>
 
