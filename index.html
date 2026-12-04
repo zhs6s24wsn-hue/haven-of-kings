@@ -919,7 +919,8 @@ function flushCloud(){if(!cloudTimer)return;clearTimeout(cloudTimer);cloudTimer=
 /* ---------- друзья через Supabase: два значения из проекта, остальное само ---------- */
 const SUPA={url:'',key:''};
 const FRI={q:'',res:null,list:null,followers:0,err:'',busy:false};
-const supaOk=()=>!!(SUPA.url&&SUPA.key&&TG&&TG.initData&&TG.initData.length>40);
+const supaWhy=()=>!SUPA.url||!SUPA.key?'config':!TG||!TG.initData||TG.initData.length<=40?'telegram':'';
+const supaOk=()=>!supaWhy();
 async function supa(action,data={}){
   const r=await fetch(SUPA.url.replace(/\/+$/,'')+'/functions/v1/game',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA.key,Authorization:'Bearer '+SUPA.key},body:JSON.stringify({initData:TG.initData,action,...data})});
   const j=await r.json().catch(()=>({}));
@@ -2534,9 +2535,12 @@ PANELS.profile=function(){
   const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user,name=u&&u.first_name?u.first_name:'Государь';
   const body=[];
   body.push(card('',el('div','pic',thumb('castle',CL())),el('div','grow',el('b','',name),line('Замок',`${CL()} из 10`),line('Дней правления',String(S.stats.days)),line('Захвачено земель',String(S.prov)),line('Сила войска',String(powerOf(armyAll()))))));
-  const f=card('col',el('b','','Друзья'));
-  if(!supaOk()){
-    f.append(note('Друзей добавляют по @username через сервер: без него игра не видит чужие королевства. Один раз вписать адрес и ключ проекта Supabase — пять минут.'));
+  const f=card('col',el('b','','Друзья')),why=supaWhy();
+  if(why==='telegram'){
+    f.append(note('Друзья включаются, когда игра открыта из Telegram: сейчас страница открыта в браузере, и сервер не знает, кто вы. Откройте игру из чата с ботом — кнопка «Играть» внизу.'));
+    f.append(btn('go',()=>{location.href='telegram.html'},'Как открыть игру в Telegram'));
+  }else if(why){
+    f.append(note('Друзей добавляют по @username через сервер Supabase: без него игра не видит чужие королевства. Один раз вписать адрес и ключ проекта — пять минут.'));
     f.append(btn('go',()=>{location.href='backend.html'},'Как подключить сервер'));
   }else{
     f.append(note('Найдите игрока по его @username в Telegram и добавьте в друзья — его королевство появится в списке.'));
